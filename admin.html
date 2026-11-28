@@ -1103,8 +1103,9 @@ async function progSalva(c){
   const j = r.j || {};
   if (r.status === 0) G.msg[c] = { ok:false, t:'No sé si se guardó: sin conexión. Toca Guardar otra vez (no se duplica).' };
   else if (j.ok === true && (j.estado === 'escrito' || j.estado === 'ya')) { delete G.edit[c]; delete G.uid[c]; await progCarica(); G.msg[c] = { ok:true, t:'Guardado ✓' }; }
-  else { if (j.estado === 'rechazado') delete G.uid[c];
-    G.msg[c] = { ok:false, t:'No se guardó: ' + (G_ERR[j.motivo] || G_ERR[j.error] || j.motivo || j.error || ('error ' + r.status)) + '.' }; }
+  else { const mot = (typeof j.rechazado === 'string' && j.rechazado) || j.motivo || j.error;   // contratto `{estado:'rechazado', motivo}` · ⚙️ 28-nov `{ok:false, rechazado:'solo_alberto', definitivo}`
+    if (j.estado === 'rechazado' || j.rechazado || j.definitivo) delete G.uid[c];
+    G.msg[c] = { ok:false, t:'No se guardó: ' + (G_ERR[mot] || mot || ('error ' + r.status)) + '.' }; }
   progPinta();
 }
 document.getElementById('progApp').addEventListener('click', (ev) => {
