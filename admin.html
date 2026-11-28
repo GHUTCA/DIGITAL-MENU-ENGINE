@@ -979,7 +979,11 @@ const G_FORMAS = [['pct','% del consumo del grupo'],['objetivo','Monto al cumpli
 const G_NEED = { pct:['pct'], objetivo:['objetivo_grupos','objetivo_dias','objetivo_monto'], por_pax:['por_pax_monto','umbral_consumo'] };
 const G_ERR = { valores_vacios:'faltan valores: no se enciende con campos vacíos', firmante_no_autorizado:'tu PIN no puede cambiar el programa', pin_invalido:'PIN incorrecto · vuelve a entrar',
   ruta_apagada:'el programa aún no está activo en el sistema', pg_no_responde:'el sistema no responde · reintenta', codigo_desconocido:'el sistema no conoce esa pieza',
-  forma_invalida:'esa forma de comisión no existe', niveles_no_crecen:'el nivel 2 debe pedir más grupos que el nivel 1', token_invalido:'sin acceso al servidor', valor_invalido:'revisa los datos' };
+  solo_alberto:'solo Alberto puede cambiar esto', forma_invalida:'esa forma de comisión no existe', niveles_no_crecen:'el nivel 2 debe pedir más grupos que el nivel 1', token_invalido:'sin acceso al servidor', valor_invalido:'revisa los datos' };
+/* v1.3.10 · CHI CAMBIA (🎟 «IL GERENTE VEDE, SOLO ALBERTO CAMBIA» · ⚙️ «LA GUARDIA DELLA COMMISSIONE SI SCRIVE PER NOME»): lo dice la ROTTA, mai il vetro.
+   GET ⇒ `puede_editar: true|false` e, se c'è, `codigos_editables: [..]` (le caselle che QUESTO firmante può cambiare). Campo assente o non `true`
+   ⇒ sola lettura, con la frase. La guardia vera è il POST della rotta (`rechazado solo_alberto`); questa è una cortesia, che fallisce CHIUSA. */
+const gPuede = (c) => !!(G.d && G.d.puede_editar === true && (!Array.isArray(G.d.codigos_editables) || G.d.codigos_editables.indexOf(c) >= 0));
 const gClone = (x) => JSON.parse(JSON.stringify(x == null ? null : x));
 const gPieza = (c) => (G.d && G.d.piezas) ? G.d.piezas.find((p) => p && p.codigo === c) || null : null;
 const gVista = (c) => G.edit[c] || (gPieza(c) ? { activo: gPieza(c).activo === true, valores: gClone(gPieza(c).valores || {}) } : null);
@@ -1052,6 +1056,10 @@ function gCaja(c){
   const p = gPieza(c), v = gVista(c), tit = G_TIT[c];
   if (!p || !v) return '<div class="pbox"><h2>' + esc(tit[0]) + '</h2><p class="perr">No pude leer esta pieza: el sistema no la mandó. No se muestra apagada porque no sé cómo está.</p></div>';
   const sucio = !!G.edit[c], m = G.msg[c];
+  if (!gPuede(c)) return '<div class="pbox" data-gbox="' + c + '"><div class="ptop"><div><b style="font-size:15px">' + esc(tit[0]) + '</b><p class="nota">' + esc(tit[1]) + '</p></div>' +
+    '<span class="st' + (p.activo === true ? ' si' : '') + '">' + (p.activo === true ? 'Encendido' : 'Apagado') + '</span></div>' +
+    '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">' + gCorpo(c, gClone(p.valores || {})).replace(/<(input|select|button)\b/g, '<$1 disabled') + '</div>' +
+    '<div class="cfoot" style="margin-top:6px"><span>' + (p.por ? 'Último cambio: ' + esc(p.por) + (p.ts ? ' · ' + esc(gOra(p.ts)) : '') : 'Nunca cambiado') + '</span><span>Solo Alberto puede cambiar el programa</span></div></div>';
   return '<div class="pbox" data-gbox="' + c + '"><div class="ptop"><div><b style="font-size:15px">' + esc(tit[0]) + '</b><p class="nota">' + esc(tit[1]) + '</p></div>' +
     '<span class="st' + (p.activo === true ? ' si' : '') + '">' + (p.activo === true ? 'Encendido' : 'Apagado') + '</span></div>' +
     '<label class="ckl"><input type="checkbox" data-gc="' + c + '" data-gact="1"' + (v.activo ? ' checked' : '') + '><span><b>Activo</b><small>' + (v.activo !== (p.activo === true) ? (v.activo ? 'Se encenderá al guardar' : 'Se apagará al guardar') : (p.activo === true ? 'Encendido' : 'Apagado')) + (sucio ? ' · sin guardar' : '') + '</small></span></label>' +
@@ -1081,7 +1089,7 @@ function progPinta(){
   app.innerHTML = h;
 }
 async function progSalva(c){
-  const v = G.edit[c], p = gPieza(c); if (!v || !p || G.salva) return;
+  const v = G.edit[c], p = gPieza(c); if (!v || !p || G.salva || !gPuede(c)) return;
   const err = gValida(c, v.activo, v.valores);
   if (err) { G.msg[c] = { ok:false, t:'No se guardó: ' + err + '.' }; progPinta(); return; }
   if (c === 'comision' && v.activo && p.activo !== true && !confirm('Encender la comisión mueve plata. ¿Seguro?')) return;
@@ -1102,7 +1110,7 @@ async function progSalva(c){
 document.getElementById('progApp').addEventListener('click', (ev) => {
   const e = ev.target.closest('button,[data-gact]'); if (!e) return;
   if (e.dataset.grel) { G.msg = {}; progCarica(); return; }
-  const c = e.dataset.gc; if (!c || G_COD.indexOf(c) < 0) return;
+  const c = e.dataset.gc; if (!c || G_COD.indexOf(c) < 0 || !gPuede(c)) return;
   if (e.dataset.gforma) { const v = gTocca(c); if (!v) return; v.valores = v.valores || {}; v.valores.forma = e.dataset.gforma; G.msg[c] = null; progPinta(); return; }
   if (e.dataset.gdia) { const v = gTocca(c); if (!v) return; v.valores = v.valores || {}; const D = Array.isArray(v.valores.dias) ? v.valores.dias : [], d = e.dataset.gdia;
     v.valores.dias = D.includes(d) ? D.filter((x) => x !== d) : PROP_DIAS.filter((x) => x === d || D.includes(x)); G.msg[c] = null; progPinta(); return; }
@@ -1110,7 +1118,7 @@ document.getElementById('progApp').addEventListener('click', (ev) => {
   if (e.dataset.gsave) { progSalva(c); return; }
 });
 document.getElementById('progApp').addEventListener('change', (ev) => {
-  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || G_COD.indexOf(c) < 0) return;
+  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || G_COD.indexOf(c) < 0 || !gPuede(c)) return;
   const v = gTocca(c); if (!v) return;
   if (e.dataset.gact) v.activo = e.checked;
   else if (e.tagName === 'SELECT') gSet(v.valores = v.valores || {}, e.dataset.gk, e.value || null);
@@ -1118,7 +1126,7 @@ document.getElementById('progApp').addEventListener('change', (ev) => {
   G.msg[c] = null; progPinta();
 });
 document.getElementById('progApp').addEventListener('input', (ev) => {   // il numero si scrive nella bozza senza ridisegnare (il cursore resta dov'è)
-  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || !e.dataset.num || G_COD.indexOf(c) < 0) return;
+  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || !e.dataset.num || G_COD.indexOf(c) < 0 || !gPuede(c)) return;
   const prima = !!G.edit[c], v = gTocca(c); if (!v) return;
   gSet(v.valores = v.valores || {}, e.dataset.gk, gNum(e.value));
   if (!prima) { const pos = e.selectionStart, k = e.dataset.gk; progPinta(); const n = document.querySelector('#progApp input[data-gc="' + c + '"][data-gk="' + k + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }
