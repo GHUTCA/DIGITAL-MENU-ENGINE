@@ -187,13 +187,14 @@
 <section id="vApp" hidden>
   <header class="top"><div class="top-in">
     <div class="brand">Admin de la carta<small id="topLocal">BKS</small></div>
-    <nav class="tabs"><button class="tab on" data-tab="prop">Propuestas</button><button class="tab" data-tab="carta">Carta</button></nav>
+    <nav class="tabs"><button class="tab on" data-tab="prop">Propuestas</button><button class="tab" data-tab="carta">Carta</button><button class="tab" data-tab="prog" id="tabProg" hidden>Programas</button></nav>
     <span class="who" id="who"></span>
     <button class="pbt peq" id="salir">Salir</button>
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
-  <div id="ver">admin v1.3.9</div>
+  <main class="main" id="progApp" hidden></main>
+  <div id="ver">admin v1.3.10</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -298,9 +299,12 @@ function entra(){
   apriTab(TAB);
 }
 function apriTab(t){
+  /* v1.3.10 · «Programas» solo per il cargo gerente (contratto 🎟: «solo il cargo di Alberto»): il bottone non c'è, e un TAB rimasto lì torna a Propuestas */
+  document.getElementById('tabProg').hidden = !esGer();
+  if (t === 'prog' && !esGer()) t = 'prop';
   TAB = t; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  document.getElementById('propApp').hidden = t !== 'prop'; document.getElementById('cartaApp').hidden = t !== 'carta';
-  if (t === 'prop') { propPinta(); propCarica(); } else { cartaPinta(); cartaCarica(); }
+  document.getElementById('propApp').hidden = t !== 'prop'; document.getElementById('cartaApp').hidden = t !== 'carta'; document.getElementById('progApp').hidden = t !== 'prog';
+  if (t === 'prop') { propPinta(); propCarica(); } else if (t === 'carta') { cartaPinta(); cartaCarica(); } else { progPinta(); progCarica(); }
 }
 document.querySelector('.tabs').addEventListener('click', (ev) => { const b = ev.target.closest('.tab'); if (b) apriTab(b.dataset.tab); });
 
@@ -350,6 +354,7 @@ async function cartaCarica(){
   if (r.j && r.j.ok === true && Array.isArray(r.j.productos)) { C.all = r.j.productos; C.list = C.all.filter((p) => p.activo !== false); C.at = Date.now(); C.stato = ''; }
   else C.stato = r.status === 0 ? 'red' : ((r.j && r.j.error) || 'http_' + r.status);
   if (TAB === 'carta') { cartaPinta(); if (C.list && !P.d && !P.busy && P.stato !== 'ruta') propCarica(); }   // v1.2.2: lo stato del Menú del día vuole lo strumento del JL · 🔴 ① di EL GIRO: solo a carta arrivata, sennò propCarica→cartaCarica è un anello
+  else if (TAB === 'prog') progPinta();   // v1.3.10 · i prodotti delle tendine delle guías
   else if (P.d) propPinta();   // i nomi dei prodotti nelle propuestas
 }
 const vsHa = (p) => !!p && Object.prototype.hasOwnProperty.call(p, 'visible_sala');   // v1.3.8: il bordo porta il campo? (prima di AUT-1275 no: niente casella)
@@ -951,7 +956,173 @@ setInterval(() => {
   if (!SES || document.visibilityState !== 'visible') return;
   if (TAB === 'prop' && !P.sim && !P.sel && !P.draft && !P.scegli) propCarica();
   if (TAB === 'carta' && !C.sel && document.activeElement && document.activeElement.id !== 'cq') cartaCarica();
+  if (TAB === 'prog' && !Object.keys(G.edit).length && !G.busy) progCarica();   // v1.3.10 · mai sopra una modifica non salvata
 }, 60000);
+
+/* ═══ PROGRAMAS · GUÍAS — v1.3.10 · 📖 MENU V35 · sab 28-nov-2026 · ramo `admin-guias`, da AUT ═══
+   Contratto di 🎟 LA LISTA: ATALAYA/4_CANTIERE_MENU/LISTA/CONTRATTO_SCHEDA_GUIAS_28NOV2026.md (mockup accanto). Rotte di ⚙️ (ⓒ), tabella di 🚚.
+     GET  /admin/guias/programa?local=bks  ⇒ { ok, local, vinculo_on, piezas:[{ codigo, activo, valores, por, ts }×5] }
+     POST /admin/guias/programa  { pin, uid_gesto, local, codigo, activo, valores } ⇒ { ok, estado:'escrito'|'ya'|'rechazado', motivo? }
+   · Solo il cargo gerente vede la scheda. Il `pin` nel POST è lo stesso giudice delle altre rotte dell'admin (il contratto non lo nomina: va confermato da ⚙️).
+   · `uid_gesto` lo conia la scheda, UNO per salvataggio: la ripresa dopo una rete morta rimanda lo stesso (⇒ `ya`).
+   · Senza risposta, o una pieza che il server non manda: «No pude leer…», MAI una casella finta spenta. Vuoto ≠ spento, `null` = «no escrito».
+   · Le regole qui sotto (gValida) sono una cortesia: decide il server. La scheda non mostra contatti di nessuna guía, e non tocca `vinculo_on`. */
+const G = { d:null, stato:'', busy:false, at:0, edit:{}, msg:{}, uid:{}, salva:'' };
+const G_COD = ['comision','niveles','dias_dobles','bienvenida','carta_grupo'];
+const G_TIT = {
+  comision:['Comisión para la guía','Plata para la guía, como una propina. Una forma a la vez.'],
+  niveles:['Niveles','Premios según los grupos que trae la guía.'],
+  dias_dobles:['Días que cuentan doble','Un grupo en estos días cuenta como dos.'],
+  bienvenida:['Bienvenida (menos de 10 personas)','Algo para cada persona del grupo.'],
+  carta_grupo:['Carta de grupo','Un menú distinto para los grupos. Por ahora no se usa.'] };
+const G_FORMAS = [['pct','% del consumo del grupo'],['objetivo','Monto al cumplir una meta'],['por_pax','Monto por persona, si el grupo consume más de…']];
+const G_NEED = { pct:['pct'], objetivo:['objetivo_grupos','objetivo_dias','objetivo_monto'], por_pax:['por_pax_monto','umbral_consumo'] };
+const G_ERR = { valores_vacios:'faltan valores: no se enciende con campos vacíos', firmante_no_autorizado:'tu PIN no puede cambiar el programa', pin_invalido:'PIN incorrecto · vuelve a entrar',
+  ruta_apagada:'el programa aún no está activo en el sistema', pg_no_responde:'el sistema no responde · reintenta', codigo_desconocido:'el sistema no conoce esa pieza',
+  forma_invalida:'esa forma de comisión no existe', niveles_no_crecen:'el nivel 2 debe pedir más grupos que el nivel 1', token_invalido:'sin acceso al servidor', valor_invalido:'revisa los datos' };
+const gClone = (x) => JSON.parse(JSON.stringify(x == null ? null : x));
+const gPieza = (c) => (G.d && G.d.piezas) ? G.d.piezas.find((p) => p && p.codigo === c) || null : null;
+const gVista = (c) => G.edit[c] || (gPieza(c) ? { activo: gPieza(c).activo === true, valores: gClone(gPieza(c).valores || {}) } : null);
+function gTocca(c){ if (!G.edit[c]) { const v = gVista(c); if (!v) return null; G.edit[c] = v; } return G.edit[c]; }
+function gSet(o, path, val){ const k = path.split('.'); let x = o; for (let i = 0; i < k.length - 1; i++) { if (x[k[i]] == null || typeof x[k[i]] !== 'object') x[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; x = x[k[i]]; } x[k[k.length - 1]] = val; }
+function gGet(o, path){ return path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o); }
+/* «5» · «5,5» · «5.5» · «15.000» (i pesos col punto delle migliaia) · «$15.000». Vuoto ⇒ null (no escrito); illeggibile ⇒ NaN, che gValida chiama vuoto */
+const gNum = (s) => { let t = String(s == null ? '' : s).trim().replace(/[$\s]/g, ''); if (t === '') return null;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, ''); t = t.replace(',', '.'); const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; return isFinite(n) ? n : NaN; };
+/* le regole del contratto, la stessa forma del server: un testo = non si salva */
+function gValida(c, activo, V){
+  if (!activo) return null; V = V || {};
+  const vuoto = (x) => x === null || x === undefined || x === '' || (typeof x === 'number' && !isFinite(x));
+  if (c === 'comision') { if (!V.forma || !G_NEED[V.forma]) return 'elige una forma antes de encender';
+    if (G_NEED[V.forma].some((k) => vuoto(V[k]))) return G_ERR.valores_vacios;
+    if (G_NEED[V.forma].some((k) => !(V[k] > 0))) return 'los valores van mayores que cero'; }
+  if (c === 'niveles') { const n = Array.isArray(V.niveles) ? V.niveles : [];
+    if (vuoto(V.ventana_dias) || !n[0] || !n[1] || vuoto(n[0].grupos) || vuoto(n[1].grupos)) return G_ERR.valores_vacios;
+    if (!(n[1].grupos > n[0].grupos)) return G_ERR.niveles_no_crecen;
+    if (!n[0].producto_id) return 'elige el cóctel del nivel 1'; }
+  if (c === 'dias_dobles' && !(Array.isArray(V.dias) && V.dias.length)) return 'elige al menos un día';
+  if (c === 'bienvenida' && (!V.producto_id || vuoto(V.qty_por_persona) || !(V.qty_por_persona > 0))) return 'elige producto y cantidad: no hay uno por defecto';
+  if (c === 'carta_grupo' && !V.menu_id) return 'elige el menú';
+  return null;
+}
+const gOra = (ts) => { if (!ts) return ''; const d = new Date(ts); if (isNaN(d)) return String(ts);
+  return d.toLocaleString('es-CL', { timeZone:'America/Santiago', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', hour12:false }); };
+async function progCarica(){
+  if (G.busy) return; G.busy = true;
+  const r = await api('/admin/guias/programa?local=' + encodeURIComponent(LOCAL.toLowerCase()), { method:'GET' }, 6000);
+  G.busy = false;
+  if (r.j && r.j.ok === true && Array.isArray(r.j.piezas)) { G.d = r.j; G.at = Date.now(); G.stato = ''; }
+  else { G.stato = r.status === 0 ? 'red' : r.status === 404 ? 'ruta' : ((r.j && r.j.error) || 'http_' + r.status); }
+  if (!C.list && !C.busy) cartaCarica();   // le tendine dei prodotti
+  if (TAB === 'prog') progPinta();
+}
+function gSel(c, path, val, cats){
+  const L = PRODUCTS().filter((p) => !cats || cats.includes(p.categoria)).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  const fuori = val && !L.some((p) => p.id_producto === val);
+  return '<select data-gc="' + c + '" data-gk="' + path + '"><option value="">' + (C.list ? '— elige —' : 'cargando la carta…') + '</option>' +
+    (fuori ? '<option value="' + esc(val) + '" selected>' + esc(val) + ' (no está en la carta)</option>' : '') +
+    L.map((p) => '<option value="' + esc(p.id_producto) + '"' + (p.id_producto === val ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select>';
+}
+function gInp(c, path, val, ph){ return '<input data-gc="' + c + '" data-gk="' + path + '" data-num="1" inputmode="decimal" autocomplete="off" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || 'no escrito') + '">'; }
+const gFld = (lbl, html) => '<div class="fld"><label>' + esc(lbl) + '</label>' + html + '</div>';
+function gCorpo(c, V){
+  V = V || {};
+  if (c === 'comision') {
+    let h = '<div class="fil" style="margin-bottom:10px">' + G_FORMAS.map((o) => '<button class="fc' + (V.forma === o[0] ? ' on' : '') + '" data-gc="' + c + '" data-gforma="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>';
+    if (!V.forma) h += '<p class="vuoto">Elige una forma (solo una).</p>';
+    if (V.forma === 'pct') h += gFld('% del consumo', gInp(c, 'pct', V.pct, 'no escrito · ej. 5'));
+    if (V.forma === 'objetivo') h += '<div class="row">' + gFld('Grupos', gInp(c, 'objetivo_grupos', V.objetivo_grupos)) + gFld('En cuántos días', gInp(c, 'objetivo_dias', V.objetivo_dias)) + gFld('Monto ($)', gInp(c, 'objetivo_monto', V.objetivo_monto)) + '</div>';
+    if (V.forma === 'por_pax') h += '<div class="row">' + gFld('Monto por persona ($)', gInp(c, 'por_pax_monto', V.por_pax_monto)) + gFld('Si el grupo consume más de ($)', gInp(c, 'umbral_consumo', V.umbral_consumo)) + '</div>';
+    return h;
+  }
+  if (c === 'niveles') {
+    const n = Array.isArray(V.niveles) ? V.niveles : [], n1 = n[0] || {}, n2 = n[1] || {};
+    return gFld('Ventana (días)', gInp(c, 'ventana_dias', V.ventana_dias)) +
+      '<div class="row">' + gFld('Nivel 1 · grupos', gInp(c, 'niveles.0.grupos', n1.grupos)) + gFld('Premio nivel 1 · un cóctel en cada visita', gSel(c, 'niveles.0.producto_id', n1.producto_id)) + '</div>' +
+      '<div class="row">' + gFld('Nivel 2 · grupos', gInp(c, 'niveles.1.grupos', n2.grupos)) + gFld('Premio nivel 2', '<input disabled value="' + esc('Cena para dos' + (Array.isArray(n2.dias) && n2.dias.length ? ' · ' + n2.dias.map((d) => PROP_DIA_N[d] || d).join(' ') : '')) + '">') + '</div>';
+  }
+  if (c === 'dias_dobles') { const D = Array.isArray(V.dias) ? V.dias : [];
+    return '<div class="fil">' + PROP_DIAS.map((d) => '<button class="fc' + (D.includes(d) ? ' on' : '') + '" data-gc="' + c + '" data-gdia="' + d + '">' + PROP_DIA_N[d] + '</button>').join('') + '</div>'; }
+  if (c === 'bienvenida') return '<div class="row">' + gFld('Producto', gSel(c, 'producto_id', V.producto_id)) + gFld('Cantidad por persona', gInp(c, 'qty_por_persona', V.qty_por_persona)) + '</div>' +
+    (V.pax_hasta != null ? '<p class="nota">Para grupos de hasta ' + esc(V.pax_hasta) + ' personas.</p>' : '');
+  if (c === 'carta_grupo') return gFld('Menú', gSel(c, 'menu_id', V.menu_id, ['menu_contenitore']));
+  return '';
+}
+function gCaja(c){
+  const p = gPieza(c), v = gVista(c), tit = G_TIT[c];
+  if (!p || !v) return '<div class="pbox"><h2>' + esc(tit[0]) + '</h2><p class="perr">No pude leer esta pieza: el sistema no la mandó. No se muestra apagada porque no sé cómo está.</p></div>';
+  const sucio = !!G.edit[c], m = G.msg[c];
+  return '<div class="pbox" data-gbox="' + c + '"><div class="ptop"><div><b style="font-size:15px">' + esc(tit[0]) + '</b><p class="nota">' + esc(tit[1]) + '</p></div>' +
+    '<span class="st' + (p.activo === true ? ' si' : '') + '">' + (p.activo === true ? 'Encendido' : 'Apagado') + '</span></div>' +
+    '<label class="ckl"><input type="checkbox" data-gc="' + c + '" data-gact="1"' + (v.activo ? ' checked' : '') + '><span><b>Activo</b><small>' + (v.activo !== (p.activo === true) ? (v.activo ? 'Se encenderá al guardar' : 'Se apagará al guardar') : (p.activo === true ? 'Encendido' : 'Apagado')) + (sucio ? ' · sin guardar' : '') + '</small></span></label>' +
+    '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)' + (v.activo ? '' : ';opacity:.6') + '">' + gCorpo(c, v.valores) + '</div>' +
+    '<div class="cfoot" style="margin-top:6px"><span>' + (p.por ? 'Último cambio: ' + esc(p.por) + (p.ts ? ' · ' + esc(gOra(p.ts)) : '') : 'Nunca cambiado') + '</span>' +
+    '<span class="row">' + (sucio ? '<button class="pbt peq" data-gc="' + c + '" data-gdeshacer="1"' + (G.salva ? ' disabled' : '') + '>Deshacer</button>' : '') +
+    '<button class="pbt pri" data-gc="' + c + '" data-gsave="1"' + (!sucio || G.salva ? ' disabled' : '') + '>' + (G.salva === c ? 'Guardando…' : 'Guardar') + '</button></span></div>' +
+    (m ? '<p class="' + (m.ok ? 'nota' : 'perr') + '" style="' + (m.ok ? 'color:var(--success);font-weight:600;margin-top:6px' : '') + '">' + esc(m.t) + '</p>' : '') + '</div>';
+}
+function progPinta(){
+  const app = document.getElementById('progApp'); if (!app) return;
+  if (!esGer()) { app.innerHTML = '<p class="vuoto">Esta sección es solo para el gerente.</p>'; return; }
+  let h = '<div class="ptop"><div><h1>Programa de guías</h1><p class="nota">Cada pieza parte apagada. La enciendes tú, cuando quieras.</p></div>' +
+    '<button class="pbt peq" data-grel="1"' + (G.busy ? ' disabled' : '') + '>Recargar</button></div>';
+  if (!G.d) {
+    h += G.busy || !G.stato ? '<p class="vuoto">Leyendo el programa…</p>'
+      : '<div class="pban err">No pude leer el programa' + (G.stato === 'red' ? ': sin conexión.' : G.stato === 'ruta' ? ': el sistema todavía no tiene esta sección.' : ' (' + esc(G.stato) + ').') + ' No muestro casillas porque no sé cómo están.</div>';
+    app.innerHTML = h; return;
+  }
+  if (G.stato) h += '<div class="pban">No pude releer el programa (' + esc(G.stato === 'red' ? 'sin conexión' : G.stato) + '). Lo que ves es de las ' + esc(gOra(G.at)) + '.</div>';
+  const vin = G.d.vinculo_on;
+  h += vin === true ? '<div class="pban" style="border-color:var(--success);background:var(--success-soft)">Vínculo guía → mesa: encendido.</div>'
+    : vin === false ? '<div class="pban">Vínculo guía → mesa: apagado. Sin vínculo no se mide nada: los premios no se calculan.<div class="nota" style="font-weight:400;margin-top:3px">Lo enciende el equipo, no esta pantalla.</div></div>'
+    : '<div class="pban">Vínculo guía → mesa: sin dato del sistema.</div>';
+  h += G_COD.map(gCaja).join('');
+  h += '<p class="nota">Un grupo recibe <b>una sola cosa</b>: la bienvenida, el regalo de reserva (desde 10 personas) o la carta de grupo. Nunca dos.</p>';
+  app.innerHTML = h;
+}
+async function progSalva(c){
+  const v = G.edit[c], p = gPieza(c); if (!v || !p || G.salva) return;
+  const err = gValida(c, v.activo, v.valores);
+  if (err) { G.msg[c] = { ok:false, t:'No se guardó: ' + err + '.' }; progPinta(); return; }
+  if (c === 'comision' && v.activo && p.activo !== true && !confirm('Encender la comisión mueve plata. ¿Seguro?')) return;
+  const firma = JSON.stringify([v.activo, v.valores]);
+  if (!G.uid[c] || G.uid[c].firma !== firma) G.uid[c] = { uid: uuid(), firma };   // lo stesso salvataggio rimandato porta la stessa chiave
+  const body = { pin: SES.pin, uid_gesto: G.uid[c].uid, local: LOCAL.toLowerCase(), codigo: c, activo: v.activo, valores: v.valores };
+  G.salva = c; G.msg[c] = null; progPinta();
+  let r = await post('/admin/guias/programa', body, 8000);
+  if (r.status === 0) r = await post('/admin/guias/programa', body, 8000);   // stesso corpo, stessa chiave
+  G.salva = '';
+  const j = r.j || {};
+  if (r.status === 0) G.msg[c] = { ok:false, t:'No sé si se guardó: sin conexión. Toca Guardar otra vez (no se duplica).' };
+  else if (j.ok === true && (j.estado === 'escrito' || j.estado === 'ya')) { delete G.edit[c]; delete G.uid[c]; await progCarica(); G.msg[c] = { ok:true, t:'Guardado ✓' }; }
+  else { if (j.estado === 'rechazado') delete G.uid[c];
+    G.msg[c] = { ok:false, t:'No se guardó: ' + (G_ERR[j.motivo] || G_ERR[j.error] || j.motivo || j.error || ('error ' + r.status)) + '.' }; }
+  progPinta();
+}
+document.getElementById('progApp').addEventListener('click', (ev) => {
+  const e = ev.target.closest('button,[data-gact]'); if (!e) return;
+  if (e.dataset.grel) { G.msg = {}; progCarica(); return; }
+  const c = e.dataset.gc; if (!c || G_COD.indexOf(c) < 0) return;
+  if (e.dataset.gforma) { const v = gTocca(c); if (!v) return; v.valores = v.valores || {}; v.valores.forma = e.dataset.gforma; G.msg[c] = null; progPinta(); return; }
+  if (e.dataset.gdia) { const v = gTocca(c); if (!v) return; v.valores = v.valores || {}; const D = Array.isArray(v.valores.dias) ? v.valores.dias : [], d = e.dataset.gdia;
+    v.valores.dias = D.includes(d) ? D.filter((x) => x !== d) : PROP_DIAS.filter((x) => x === d || D.includes(x)); G.msg[c] = null; progPinta(); return; }
+  if (e.dataset.gdeshacer) { delete G.edit[c]; delete G.uid[c]; G.msg[c] = null; progPinta(); return; }
+  if (e.dataset.gsave) { progSalva(c); return; }
+});
+document.getElementById('progApp').addEventListener('change', (ev) => {
+  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || G_COD.indexOf(c) < 0) return;
+  const v = gTocca(c); if (!v) return;
+  if (e.dataset.gact) v.activo = e.checked;
+  else if (e.tagName === 'SELECT') gSet(v.valores = v.valores || {}, e.dataset.gk, e.value || null);
+  else return;
+  G.msg[c] = null; progPinta();
+});
+document.getElementById('progApp').addEventListener('input', (ev) => {   // il numero si scrive nella bozza senza ridisegnare (il cursore resta dov'è)
+  const e = ev.target, c = e.dataset && e.dataset.gc; if (!c || !e.dataset.num || G_COD.indexOf(c) < 0) return;
+  const prima = !!G.edit[c], v = gTocca(c); if (!v) return;
+  gSet(v.valores = v.valores || {}, e.dataset.gk, gNum(e.value));
+  if (!prima) { const pos = e.selectionStart, k = e.dataset.gk; progPinta(); const n = document.querySelector('#progApp input[data-gc="' + c + '"][data-gk="' + k + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }
+});
 
 /* ═══ AVVIO ═══ */
 document.getElementById('pinLocal').textContent = LOCAL; document.getElementById('topLocal').textContent = LOCAL;
@@ -968,7 +1139,7 @@ async function sesRinfresca(){
     const prima = JSON.stringify([SES.cargo, SES.puede]);
     SES = Object.assign({}, SES, { quien: j.quien, cargo: j.cargo || null, puede: j.puede || {}, ts: Date.now() });
     try { sessionStorage.setItem(SES_KEY, JSON.stringify(SES)); } catch (e) { /* solo memoria */ }
-    if (JSON.stringify([SES.cargo, SES.puede]) !== prima) { document.getElementById('who').innerHTML = '<b>' + esc(SES.quien) + '</b> · ' + esc(SES.cargo === 'gerente' ? 'gerente' : SES.cargo === 'jl' ? 'jefe de local' : 'sin cargo'); if (TAB === 'carta') cartaPinta(); else propPinta(); }
+    if (JSON.stringify([SES.cargo, SES.puede]) !== prima) { document.getElementById('who').innerHTML = '<b>' + esc(SES.quien) + '</b> · ' + esc(SES.cargo === 'gerente' ? 'gerente' : SES.cargo === 'jl' ? 'jefe de local' : 'sin cargo'); if (TAB === 'carta') cartaPinta(); else if (TAB === 'prog') apriTab('prog'); else propPinta(); document.getElementById('tabProg').hidden = !esGer(); }
     return;
   }
   if (r.status === 401 || r.status === 403) { esci(); pinMsg('Tu PIN cambió · vuelve a entrar', true); }
