@@ -981,9 +981,9 @@ const G_ERR = { valores_vacios:'faltan valores: no se enciende con campos vacío
   ruta_apagada:'el programa aún no está activo en el sistema', pg_no_responde:'el sistema no responde · reintenta', codigo_desconocido:'el sistema no conoce esa pieza',
   solo_alberto:'solo Alberto puede cambiar esto', forma_invalida:'esa forma de comisión no existe', niveles_no_crecen:'el nivel 2 debe pedir más grupos que el nivel 1', token_invalido:'sin acceso al servidor', valor_invalido:'revisa los datos' };
 /* v1.3.10 · CHI CAMBIA (🎟 «IL GERENTE VEDE, SOLO ALBERTO CAMBIA» · ⚙️ «LA GUARDIA DELLA COMMISSIONE SI SCRIVE PER NOME»): lo dice la ROTTA, mai il vetro.
-   GET ⇒ `puede_editar: true|false` e, se c'è, `codigos_editables: [..]` (le caselle che QUESTO firmante può cambiare). Campo assente o non `true`
-   ⇒ sola lettura, con la frase. La guardia vera è il POST della rotta (`rechazado solo_alberto`); questa è una cortesia, che fallisce CHIUSA. */
-const gPuede = (c) => !!(G.d && G.d.puede_editar === true && (!Array.isArray(G.d.codigos_editables) || G.d.codigos_editables.indexOf(c) >= 0));
+   GET ⇒ `puede_editar: true|false`, `true` solo al PIN di Alberto (`GUIAS_PROGRAMA_FIRMANTI`, ⚙️ 28-nov: tutte e cinque le caselle, un campo solo).
+   Campo assente o non `true` ⇒ sola lettura, con la frase. La guardia vera è il POST della rotta (`rechazado solo_alberto`); questa è una cortesia, che fallisce CHIUSA. */
+const gPuede = (c) => !!(G.d && G.d.puede_editar === true && G_COD.indexOf(c) >= 0);
 const gClone = (x) => JSON.parse(JSON.stringify(x == null ? null : x));
 const gPieza = (c) => (G.d && G.d.piezas) ? G.d.piezas.find((p) => p && p.codigo === c) || null : null;
 const gVista = (c) => G.edit[c] || (gPieza(c) ? { activo: gPieza(c).activo === true, valores: gClone(gPieza(c).valores || {}) } : null);
