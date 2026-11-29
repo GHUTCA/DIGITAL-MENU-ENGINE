@@ -653,7 +653,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.92</div>
+<div class="ver" id="ver">menu v0.10.93</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -791,6 +791,7 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['El total cambió a {t}. Toca de nuevo para pagar.', { en: 'The total changed to {t}. Tap again to pay.', pt: 'O total mudou para {t}. Toque de novo para pagar.', it: 'Il totale è cambiato in {t}. Tocca di nuovo per pagare.', zh: '总额已变为{t}。请再点一次付款。', ko: '총액이 {t}(으)로 바뀌었어요. 결제하려면 다시 눌러 주세요.', de: 'Der Gesamtbetrag ist jetzt {t}. Tippe erneut, um zu bezahlen.', fr: 'Le total est passé à {t}. Touche à nouveau pour payer.', ja: '合計が{t}に変わりました。もう一度タップしてお支払いください。' }],
   ['Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.', { en: 'Payment cancelled. You can try again or ask your waiter for the bill.', pt: 'Pagamento cancelado. Você pode tentar de novo ou pedir a conta ao seu garçom.', it: 'Pagamento annullato. Puoi riprovare o chiedere il conto a chi ti serve.', zh: '付款已取消。你可以再试一次，或向服务员要账单。', ko: '결제가 취소되었어요. 다시 시도하거나 직원에게 계산서를 요청해 주세요.', de: 'Zahlung abgebrochen. Du kannst es erneut versuchen oder das Servicepersonal um die Rechnung bitten.', fr: 'Paiement annulé. Tu peux réessayer ou demander l\'addition à ton serveur.', ja: 'お支払いがキャンセルされました。もう一度お試しいただくか、スタッフにお会計をお申し付けください。' }],
   ['¡Pagado!', { en: 'Paid!', pt: 'Pago!', it: 'Pagato!', zh: '已付款！', ko: '결제 완료!', de: 'Bezahlt!', fr: 'Payé !', ja: 'お支払い完了！' }],
+  ['PAGADO', { en: 'PAID', pt: 'PAGO', it: 'PAGATO', zh: '已付款', ko: '결제 완료', de: 'BEZAHLT', fr: 'PAYÉ', ja: '支払済' }],   // v0.10.93: il timbro sul conto pagato
   ['Confirmando el pago…', { en: 'Confirming payment…', pt: 'Confirmando o pagamento…', it: 'Conferma del pagamento…', zh: '正在确认付款…', ko: '결제 확인 중…', de: 'Zahlung wird bestätigt…', fr: 'Confirmation du paiement…', ja: 'お支払いを確認中…' }],
   ['si completaste el pago, tu mesero lo verá en su pantalla en unos segundos', { en: 'if you completed the payment, your waiter will see it on their screen in a few seconds', pt: 'se você concluiu o pagamento, seu garçom verá na tela em alguns segundos', it: 'se hai completato il pagamento, chi ti serve lo vedrà sul suo schermo tra pochi secondi', zh: '如果你已完成付款，服务员几秒钟后就会在屏幕上看到', ko: '결제를 완료했다면 몇 초 후 직원 화면에 표시돼요', de: 'wenn du die Zahlung abgeschlossen hast, sieht das Servicepersonal sie in wenigen Sekunden auf dem Bildschirm', fr: 'si tu as terminé le paiement, ton serveur le verra sur son écran dans quelques secondes', ja: 'お支払いが完了していれば、数秒でスタッフの画面に表示されます' }],
   ['sin', { en: 'none', pt: 'sem', it: 'no', zh: '不要', ko: '없음', de: 'ohne', fr: 'sans', ja: 'なし' }],
@@ -2081,7 +2082,10 @@ function pxHTML(m) {
   if (px.ritorno && px.ritorno.cancelado) px.msg = px.msg || 'Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.';   // pay: cancel_url = &pe=no
   else if (px.ritorno) {
     const ok = m && m.cerrada && px.ritorno.mio;
-    return '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
+    /* v0.10.93 (Alberto 29-nov, prova sulla 998: «riavere sulla precuenta pagata il timbro PAID / PAGADO che c'era prima»): il timbro del vecchio
+       comprobante (`.stamp`, cuentaHTML) torna sul foglio «Tu cuenta», SOLO quando il bordo dice il conto chiuso e la llave è di questo telefono.
+       «Confirmando…» (QR del garzón, llave persa col salto a Fintoc) non timbra: un timbro che anticipa il bordo direbbe pagato un pago non visto. */
+    return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
       : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>';
   }
   const msg = px.msg ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(T(px.msg)) + '</div>' : '';
