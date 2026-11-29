@@ -506,6 +506,9 @@ button{font-family:inherit}
    gli altri .envG (Enviar pedido…) e il ramo WhatsApp (.waspento) restano verdi. */
 .xpr .envG.xgo{background:var(--acc);color:#1A0E06;box-shadow:0 3px 0 rgba(0,0,0,.35);animation-name:xgoPulseAcc}
 .xpr .envG.xgo span{opacity:.9}
+.xmesa{display:flex;flex-direction:column;align-items:center;line-height:1;margin:6px 0 10px;color:var(--txt)}   /* v0.10.97: la mesa pagata, da lontano */
+.xmesa small{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
+.xmesa b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .envG .xsub{font-size:10.5px;font-weight:600;opacity:.85}   /* v0.10.96: «(tarjetas pronto)», più piccola della cosa attiva */
 .xpr .envG.xgo:disabled{filter:saturate(.55)}
 .xpr .envG.xgo.waspento{box-shadow:none;animation-name:xgoPulse}
@@ -663,7 +666,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.96</div>
+<div class="ver" id="ver">menu v0.10.97</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -2103,7 +2106,11 @@ function pxHTML(m) {
     /* v0.10.93 (Alberto 29-nov, prova sulla 998: «riavere sulla precuenta pagata il timbro PAID / PAGADO che c'era prima»): il timbro del vecchio
        comprobante (`.stamp`, cuentaHTML) torna sul foglio «Tu cuenta», SOLO quando il bordo dice il conto chiuso e la llave è di questo telefono.
        «Confirmando…» (QR del garzón, llave persa col salto a Fintoc) non timbra: un timbro che anticipa il bordo direbbe pagato un pago non visto. */
-    return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
+    /* v0.10.97 (Alberto 29-nov 17:13, sulla 200 pagata: «metterei la MESA 200 più grande che si veda bene»): il cliente mostra il telefono al garzón,
+       che deve leggere a colpo d'occhio QUALE mesa è pagata. La mesa grande sta sotto il timbro, solo sul conto pagato; le righe del conto non cambiano. */
+    const mesaPag = ok ? String((m && m.mesa) || mesaConto() || '').trim() : '';
+    return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' +
+      (mesaPag ? '<div class="xmesa"><small>' + T('Mesa') + '</small><b>' + esc(mesaPag) + '</b></div>' : '') : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
       : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>';
   }
   const msg = px.msg ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(T(px.msg)) + '</div>' : '';
