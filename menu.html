@@ -67,6 +67,10 @@ button{font-family:inherit}
 .chi .msal{display:inline-block;margin-left:7px;padding:2px 9px;border:1px solid var(--suave);border-radius:999px;background:none;color:var(--txt);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
 .chi span.pst{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:var(--txt);border:1px solid var(--linea2);border-radius:99px;padding:1px 9px;letter-spacing:.05em;text-transform:uppercase;max-width:100%}
 .chi span{display:block;font-size:11px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v0.10.98 · la testa della pagina di pago dal QR del garzón (mockup 25-nov): marchio a sinistra, «te atiende · Mesa N» a destra */
+.spm{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;margin-right:4px}
+.spm span{font-size:12px;color:var(--suave)}
+.spm b{font-size:19px;font-weight:800;color:var(--txt)}
 .z3{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 /* v0.9.9 (Alberto in prova: «la barra di scroll a destra deve sparire»): si scorre col dito, la barra non serve. Vale per ogni pannello che scorre. */
 .z3,.det,.pal-dj,.ped{scrollbar-width:none}
@@ -666,7 +670,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.97</div>
+<div class="ver" id="ver">menu v0.10.98</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1283,6 +1287,11 @@ function gruppi() {
 /* ═══ il disegno ═══ */
 function z1() {
   const brand = (S.cfg && S.cfg.brand_name) || LOCAL;
+  /* v0.10.98 · dal QR del garzón la testa è quella del mockup del 25-nov, non quella del menu: a sinistra il marchio, a destra chi ti serve e la
+     mesa in grande. Niente chip della mesa, niente 🔍, DJ, 🧾. Resta solo il 🌐, piccolo: il cliente straniero deve poter leggere il conto. */
+  if (SOLO_PAGO) return '<div class="chi spg"><b class="mrc">' + esc(brand) + '</b></div>' +
+    '<div class="spm">' + (S.atiende ? '<span>' + T('te atiende') + ' ' + esc(S.atiende) + '</span>' : '') + '<b>' + T('Mesa') + ' ' + esc(mesaConto()) + '</b></div>' +
+    '<button class="glb" data-a="lingueApri" aria-label="Idioma">🌐</button>';
   const sotto = CANAL ? esc(POSTO()) : (cartelStriscia() || 'Para pedir, escanea el QR de tu mesa');   // v0.10.80: dopo il cartello, la sua riga «Ahora: …»
   // la casetta compare FUORI dall'inizio (mockup 21-ott: «come ritorno all'inizio?»); all'inizio non serve
   const casa = inPalco() || SOLO_PAGO ? '' : '<button class="casa" data-a="inicio" aria-label="Inicio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>';
@@ -3304,10 +3313,12 @@ function fasciaPelle() {
 }
 function vestiPelle() {
   // un local col tema suo (config `tema`=claro, PINSA) non cambia pelle con l'ora: body.dia coprirebbe i suoi token di :root.claro
-  const dia = !document.documentElement.classList.contains('claro') && fasciaPelle() === 'dia', v = S.vet || {}, app = document.getElementById('app');
+  /* v0.10.98 (Alberto 29-nov 17:3x: «l'interfaccia del pago express da sala è una sua, non deve entrare nel menu QR»; mockup approvato
+     `4_CANTIERE_MENU/MOCKUP_PAGO_QR_MESERO_25NOV2026`): dal QR del garzón la pagina è scura e senza le strelitzie, a qualsiasi ora. */
+  const dia = !SOLO_PAGO && !document.documentElement.classList.contains('claro') && fasciaPelle() === 'dia', v = S.vet || {}, app = document.getElementById('app');
   document.body.classList.toggle('dia', dia);
   const fo = dia ? v.fondo_dia : (v.fondo_noche || v.fondo);
-  if (PATH_VET.test(fo || '')) { app.style.setProperty('--fondo', 'url("' + fo + '")'); app.classList.add('confondo'); } else app.classList.remove('confondo');
+  if (!SOLO_PAGO && PATH_VET.test(fo || '')) { app.style.setProperty('--fondo', 'url("' + fo + '")'); app.classList.add('confondo'); } else app.classList.remove('confondo');
   const tc = document.getElementById('tc'); if (tc) tc.setAttribute('content', dia ? '#EFE2CF' : '#0A0806');
 }
 /* ═══ v0.9.3 · LA VOCE DEL CLIENTE (Alberto 30-ott: «una cosa simile alla fine del pago sul menu qr, per avere l'info direttamente dal cliente») ═══
