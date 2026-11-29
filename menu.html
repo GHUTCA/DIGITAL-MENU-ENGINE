@@ -653,7 +653,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.93</div>
+<div class="ver" id="ver">menu v0.10.94</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -792,6 +792,9 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.', { en: 'Payment cancelled. You can try again or ask your waiter for the bill.', pt: 'Pagamento cancelado. Você pode tentar de novo ou pedir a conta ao seu garçom.', it: 'Pagamento annullato. Puoi riprovare o chiedere il conto a chi ti serve.', zh: '付款已取消。你可以再试一次，或向服务员要账单。', ko: '결제가 취소되었어요. 다시 시도하거나 직원에게 계산서를 요청해 주세요.', de: 'Zahlung abgebrochen. Du kannst es erneut versuchen oder das Servicepersonal um die Rechnung bitten.', fr: 'Paiement annulé. Tu peux réessayer ou demander l\'addition à ton serveur.', ja: 'お支払いがキャンセルされました。もう一度お試しいただくか、スタッフにお会計をお申し付けください。' }],
   ['¡Pagado!', { en: 'Paid!', pt: 'Pago!', it: 'Pagato!', zh: '已付款！', ko: '결제 완료!', de: 'Bezahlt!', fr: 'Payé !', ja: 'お支払い完了！' }],
   ['PAGADO', { en: 'PAID', pt: 'PAGO', it: 'PAGATO', zh: '已付款', ko: '결제 완료', de: 'BEZAHLT', fr: 'PAYÉ', ja: '支払済' }],   // v0.10.93: il timbro sul conto pagato
+  // v0.10.94: la riga del box Express Pay quando la propina scelta non è il 10%
+  ['Pagas {t} · consumo {c} + propina {p}', { en: 'You pay {t} · bill {c} + tip {p}', pt: 'Você paga {t} · consumo {c} + gorjeta {p}', it: 'Paghi {t} · consumo {c} + mancia {p}', zh: '你支付 {t} · 消费 {c} + 小费 {p}', ko: '결제 금액 {t} · 이용 금액 {c} + 팁 {p}', de: 'Du zahlst {t} · Verzehr {c} + Trinkgeld {p}', fr: 'Tu paies {t} · consommation {c} + pourboire {p}', ja: 'お支払い {t} · ご利用 {c} + チップ {p}' }],
+  ['Arriba está la propina sugerida (10%). La propina es voluntaria.', { en: 'Above is the suggested tip (10%). Tipping is optional.', pt: 'Acima está a gorjeta sugerida (10%). A gorjeta é voluntária.', it: 'Sopra c\'è la mancia suggerita (10%). La mancia è volontaria.', zh: '上方是建议小费（10%）。小费自愿。', ko: '위는 권장 팁(10%)입니다. 팁은 선택 사항이에요.', de: 'Oben steht das empfohlene Trinkgeld (10 %). Trinkgeld ist freiwillig.', fr: 'Au-dessus, le pourboire suggéré (10 %). Le pourboire est facultatif.', ja: '上は目安のチップ（10%）です。チップは任意です。' }],
   ['Confirmando el pago…', { en: 'Confirming payment…', pt: 'Confirmando o pagamento…', it: 'Conferma del pagamento…', zh: '正在确认付款…', ko: '결제 확인 중…', de: 'Zahlung wird bestätigt…', fr: 'Confirmation du paiement…', ja: 'お支払いを確認中…' }],
   ['si completaste el pago, tu mesero lo verá en su pantalla en unos segundos', { en: 'if you completed the payment, your waiter will see it on their screen in a few seconds', pt: 'se você concluiu o pagamento, seu garçom verá na tela em alguns segundos', it: 'se hai completato il pagamento, chi ti serve lo vedrà sul suo schermo tra pochi secondi', zh: '如果你已完成付款，服务员几秒钟后就会在屏幕上看到', ko: '결제를 완료했다면 몇 초 후 직원 화면에 표시돼요', de: 'wenn du die Zahlung abgeschlossen hast, sieht das Servicepersonal sie in wenigen Sekunden auf dem Bildschirm', fr: 'si tu as terminé le paiement, ton serveur le verra sur son écran dans quelques secondes', ja: 'お支払いが完了していれば、数秒でスタッフの画面に表示されます' }],
   ['sin', { en: 'none', pt: 'sem', it: 'no', zh: '不要', ko: '없음', de: 'ohne', fr: 'sans', ja: 'なし' }],
@@ -2098,6 +2101,10 @@ function pxHTML(m) {
   const prop = [10, 15, 0].map((k) => '<button class="' + (pct === k ? 'on' : '') + '" data-a="pxProp" data-k="' + k + '"' + (vola ? ' disabled' : '') + '>' + (k ? k + '%' : T('sin')) + '</button>').join('');
   return '<div class="xpr"><div class="xt">⚡ ' + (SOLO_PAGO ? T('Paga aquí, sin esperar la máquina') : T('No pierdas tiempo: usa el PAGO EXPRESS')) + '</div>' +
     '<div class="rcv-r"><span class="rprop">' + T('PROPINA') + ' ' + prop + '</span><span>' + clp(tot - base) + '</span></div>' +
+    /* v0.10.94 (Alberto 29-nov 16:56, «sì alla proposta di MENU»: sulla 200 con propina «sin» la precuenta diceva TOTAL $3.509 e il bottone $3.190).
+       La precuenta resta fissa (D-527); quando la propina scelta qui non è il 10% il box dice il SUO totale, con la stessa somma del bottone. */
+    (pct !== 10 ? '<div class="rcv-r big"><span>' + esc(Tf('Pagas {t} · consumo {c} + propina {p}', { t: clp(tot), c: clp(base), p: clp(tot - base) })) + '</span></div>' +
+      '<div class="rcv-f">' + esc(T('Arriba está la propina sugerida (10%). La propina es voluntaria.')) + '</div>' : '') +
     // v0.10.66 (🎛 su «LA 🟡 O1 È CURATA»): il totale è cambiato durante la rilettura ⇒ una riga SOPRA il bottone, con l'importo nuovo
     (px.cambio ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(Tf('El total cambió a {t}. Toca de nuevo para pagar.', { t: clp(tot) })) + '</div>' : '') +
     '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : T('Transferencia bancaria') + ' · ' + T('Pronto: tarjetas')) + '</span></button>' +
