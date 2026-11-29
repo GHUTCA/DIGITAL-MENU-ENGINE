@@ -674,7 +674,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.99</div>
+<div class="ver" id="ver">menu v0.10.100</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -797,6 +797,7 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }],
   // v0.10.96 (Alberto 29-nov 17:1x: «Transferencia · Pronto: tarjetas" si legge nei due modi»): la cosa attiva in grande, la futura fra parentesi
   ['Habilitado: Transferencia bancaria', { en: 'Available: bank transfer', pt: 'Disponível: transferência bancária', it: 'Attivo: bonifico bancario', zh: '可用：银行转账', ko: '이용 가능: 계좌이체', de: 'Verfügbar: Banküberweisung', fr: 'Disponible : virement bancaire', ja: '利用可能：銀行振込' }],
+  ['te atiende', { en: 'your waiter is', pt: 'quem te atende é', it: 'ti serve', zh: '为你服务的是', ko: '담당 직원', de: 'dich bedient', fr: 'ton serveur :', ja: '担当' }],   // v0.10.100 · 🟡 di 🍳 su 8af2363: era senza traduzione
   ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }]]
   .forEach(([k, v]) => Object.keys(v).forEach((l) => { if (TR[l]) TR[l][k] = v[l]; }));
 /* v0.10.75 · «LE LINGUE DEL QR» (🎛 V35 26-nov; Alberto sul QR della 998 in inglese: «pago express in inglese non si capisce e pagado è in
