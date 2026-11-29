@@ -514,6 +514,8 @@ button{font-family:inherit}
 .xmesa{display:flex;flex-direction:column;align-items:center;line-height:1;margin:6px 0 10px;color:var(--txt)}   /* v0.10.97: la mesa pagata, da lontano */
 .xmesa small{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
 .xmesa b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.xbol2{display:flex;flex-direction:column;gap:0;margin-top:4px}   /* v0.10.102 · il ponte ③: i due bottoni della boleta */
+.xbol2 a.segui{display:block;text-align:center}
 .xcor{margin-top:10px;text-align:left}   /* v0.10.101 · B: la mail della boleta (mockup 25-nov) */
 .xcor label{display:block;font-size:14px;font-weight:800;color:var(--txt);margin-bottom:6px}
 .xcor input{width:100%}
@@ -802,6 +804,12 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }],
   // v0.10.96 (Alberto 29-nov 17:1x: «Transferencia · Pronto: tarjetas" si legge nei due modi»): la cosa attiva in grande, la futura fra parentesi
   ['Habilitado: Transferencia bancaria', { en: 'Available: bank transfer', pt: 'Disponível: transferência bancária', it: 'Attivo: bonifico bancario', zh: '可用：银行转账', ko: '이용 가능: 계좌이체', de: 'Verfügbar: Banküberweisung', fr: 'Disponible : virement bancaire', ja: '利用可能：銀行振込' }],
+  // v0.10.102 · il ponte ③ della boleta
+  ['Ver mi boleta (PDF)', { en: 'See my receipt (PDF)', pt: 'Ver meu recibo (PDF)', it: 'Vedi lo scontrino (PDF)', zh: '查看收据（PDF）', ko: '영수증 보기 (PDF)', de: 'Beleg ansehen (PDF)', fr: 'Voir mon reçu (PDF)', ja: '領収書を見る（PDF）' }],
+  ['Recibirla por WhatsApp', { en: 'Get it on WhatsApp', pt: 'Receber pelo WhatsApp', it: 'Ricevilo su WhatsApp', zh: '通过 WhatsApp 接收', ko: 'WhatsApp으로 받기', de: 'Per WhatsApp erhalten', fr: 'Le recevoir sur WhatsApp', ja: 'WhatsAppで受け取る' }],
+  ['Mi boleta de {b}: {u}', { en: 'My receipt from {b}: {u}', pt: 'Meu recibo de {b}: {u}', it: 'Il mio scontrino di {b}: {u}', zh: '我在 {b} 的收据：{u}', ko: '{b} 영수증: {u}', de: 'Mein Beleg von {b}: {u}', fr: 'Mon reçu de {b} : {u}', ja: '{b} の領収書：{u}' }],
+  ['Tu boleta se está emitiendo…', { en: 'Your receipt is being issued…', pt: 'Seu recibo está sendo emitido…', it: 'Lo scontrino si sta emettendo…', zh: '正在开具收据…', ko: '영수증을 발행하고 있어요…', de: 'Dein Beleg wird ausgestellt…', fr: 'Ton reçu est en cours d’émission…', ja: '領収書を発行しています…' }],
+  ['Si necesitas la boleta, pídela a tu garzón.', { en: 'If you need the receipt, ask your waiter.', pt: 'Se precisar do recibo, peça ao garçom.', it: 'Se ti serve lo scontrino, chiedilo al cameriere.', zh: '如需收据，请向服务员索取。', ko: '영수증이 필요하면 직원에게 요청해 주세요.', de: 'Brauchst du den Beleg, frag deine Bedienung.', fr: 'Si tu as besoin du reçu, demande à ton serveur.', ja: '領収書が必要な場合はスタッフにお申し付けください。' }],
   // v0.10.101 · B: la mail della boleta dal Pago Express
   ['¿A qué correo te mandamos la boleta?', { en: 'Which email should we send the receipt to?', pt: 'Para qual e-mail enviamos o recibo?', it: 'A quale email ti mandiamo lo scontrino?', zh: '收据发送到哪个邮箱？', ko: '영수증을 받을 이메일은?', de: 'An welche E-Mail schicken wir den Beleg?', fr: 'À quel e-mail envoyons-nous le reçu ?', ja: '領収書の送信先メールは？' }],
   ['Opcional: si lo dejas vacío, pagas igual.', { en: 'Optional: leave it empty and you can still pay.', pt: 'Opcional: se deixar vazio, você paga igual.', it: 'Facoltativo: se lo lasci vuoto, paghi lo stesso.', zh: '可选：留空也可以付款。', ko: '선택 사항: 비워 두어도 결제할 수 있어요.', de: 'Optional: auch leer kannst du bezahlen.', fr: 'Facultatif : même vide, tu peux payer.', ja: '任意：空欄でもお支払いできます。' }],
@@ -2067,7 +2075,43 @@ async function ccLeggi() {
 async function ccGiro() { await ccLeggi(); pxRitornoFatto(); if (!scrivendo()) pinta(); }
 /* v0.10.56: il conto si è chiuso dopo il ritorno da Fintoc ⇒ il segno del ritorno non serve più (un ricarico non ridice «confirmando») */
 function pxRitornoFatto() { if (S.px && S.px.ritorno && S.cuentaMesa && S.cuentaMesa.cerrada) { try { sessionStorage.removeItem(PX_K()); } catch (e) { /* niente */ }
-  if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); } } }   // v0.10.104
+  if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); }   // v0.10.104
+  if (S.bolEnlaceOn && S.px.ritorno.mio && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } } }   // v0.10.102 · il ponte ③
+/* ═══ v0.10.102 · IL PONTE ③ DELLA BOLETA (🎛 17:49 «③ IL PONTE: SÌ, SCRIVILO ADESSO»; proposta ⚙️ 17:49 «OGGI NON ESISTE NIENTE DI WHATSAPP BUSINESS») ═══
+   TAMPONE dichiarato (lo dice il 🎛): lo uccide il WhatsApp Business vero col template «boleta» approvato da Meta; la data si scrive quando Alberto ha
+   fatto i passi 1-2 (app Meta, numero, token). Nel ¡Pagado!, quando il bordo ha emesso la boleta di QUEL pago, due bottoni: «Ver mi boleta (PDF)» e
+   «Recibirla por WhatsApp» (wa.me col link già scritto: il cliente se la manda da sé, nessun numero chiesto a lui, nessun account Meta).
+   Leva `px_boleta_enlace_on` (/salud → flags, nasce spenta). 🔑 Forma PROPOSTA da 📖, da confermare con ⚙️ (che scrive la rotta):
+     POST BORDO/boletaEnlace/<L> { uid_pago, conto_id, conto_llave, dispositivo_id }
+       ⇒ { ok:true, emitida:true, url:'https://<bordo>/…' }  il link firmato dal bordo, apribile da chi lo riceve (non porta la llave)
+       ⇒ { ok:true, emitida:false }                           la boleta non è ancora emessa: si riprova (6 volte, ogni 10 s)
+       ⇒ { ok:false, … }                                       nessun bottone, si dice di chiederla al garzón
+   Solo per il telefono che ha pagato col SUO conto (`ritorno.mio`): col QR del garzón la llave della sala si perde nel salto a Fintoc. */
+async function pxBoletaEnlace() {
+  const r = S.px && S.px.ritorno, k = (r && r.k) || cuentaLeer();
+  if (!k || !r || !r.uid) return;
+  for (let i = 0; i < 6; i++) {
+    let j = null;
+    try { const x = await fetch(BORDO + '/boletaEnlace/' + LOCAL, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid_pago: r.uid, conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo() }) }); j = await x.json().catch(() => null); } catch (e) { j = null; }
+    if (j && j.ok === true && j.emitida === true && /^https:\/\/[\w.-]+\.(workers\.dev|pinsita\.cl)\//.test(String(j.url || ''))) { S.px.bol = { url: String(j.url) }; if (!scrivendo()) pinta(); return; }
+    if (j && j.ok === false) break;   // definitivo: niente bottoni
+    S.px.bol = { attesa: true }; if (!scrivendo()) pinta();
+    await new Promise((ok) => setTimeout(ok, 10000));
+  }
+  S.px.bol = { no: true }; if (!scrivendo()) pinta();
+}
+function pxBoletaHTML() {
+  const b = S.px && S.px.bol;
+  if (!b) return '';
+  if (b.url) {
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(Tf('Mi boleta de {b}: {u}', { b: (S.cfg && S.cfg.brand_name) || LOCAL, u: b.url }));
+    return '<div class="xbol2"><a class="segui" href="' + esc(b.url) + '" target="_blank" rel="noopener">📄 ' + T('Ver mi boleta (PDF)') + '</a>' +
+      '<a class="segui" href="' + esc(wa) + '" target="_blank" rel="noopener">💬 ' + T('Recibirla por WhatsApp') + '</a></div>';
+  }
+  if (b.attesa) return '<div class="rcv-f" style="text-align:center">' + T('Tu boleta se está emitiendo…') + '</div>';
+  return '<div class="rcv-f" style="text-align:center">' + T('Si necesitas la boleta, pídela a tu garzón.') + '</div>';
+}
 function ccPollSync() {
   const on = !!S.cuenta && !pagoMesaOn() && document.visibilityState === 'visible' && !!ccChiave();
   if (on && !CC_POLL) CC_POLL = setInterval(ccGiro, CC_POLL_MS);
@@ -2143,7 +2187,8 @@ async function pxLeve() {
     S.cartelOn = levaHa(f.cartel_entrada_on);
     S.qr2x1EsperaOn = levaHa(f.qr_2x1_espera_on); S.extrasSoltarOn = levaHa(f.s2x1_extras_soltar_on);   // v0.10.82 · D-593 / D-592
     S.correoOn = levaHa(f.px_correo_on);   // v0.10.101 · B (Alberto 29-nov): la casella della mail della boleta, leva del bordo che nasce spenta
-  } catch (e) { S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
+    S.bolEnlaceOn = levaHa(f.px_boleta_enlace_on);   // v0.10.102 · il ponte ③ (PDF + WhatsApp del cliente), nasce spenta
+  } catch (e) { S.bolEnlaceOn = false; S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
 /* ═══ v0.10.101 · B · LA BOLETA PER MAIL DAL PAGO EXPRESS (🎛 17:36 «DECISO DA ALBERTO: A STASERA, B»; contratto ⚙️ 17:39 «IL CONTRATTO DEL CAMPO MAIL») ═══
@@ -2184,7 +2229,8 @@ function pxHTML(m) {
       (mesaPag ? '<div class="xmesa"><small>' + T('Mesa') + '</small><b>' + esc(mesaPag) + '</b></div>' : '') : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
       : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>' +
       // v0.10.101 · B: dove va la boleta, mascherato, solo se pay aveva accettato la mail (`correo: "ok"`)
-      (px.ritorno.correo ? '<div class="okv">📧 ' + esc(Tf('Tu boleta va a {c}', { c: px.ritorno.correo })) + '<span>' + T('Si no llega en unos minutos, pídela a tu garzón.') + '</span></div>' : '');
+      (px.ritorno.correo ? '<div class="okv">📧 ' + esc(Tf('Tu boleta va a {c}', { c: px.ritorno.correo })) + '<span>' + T('Si no llega en unos minutos, pídela a tu garzón.') + '</span></div>' : '') +
+      (ok ? pxBoletaHTML() : '');   // v0.10.102 · il ponte ③: solo sul conto pagato e chiuso
   }
   const msg = px.msg ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(T(px.msg)) + '</div>' : '';
   /* v0.10.73 · il freno: il conto di un'altra mesa si mostra, non si paga qui (solo se il Pago Express ci sarebbe stato) */
@@ -2271,6 +2317,7 @@ function pxRitorno() {
   let r = null; try { r = JSON.parse(sessionStorage.getItem(PX_K()) || 'null'); } catch (e) { r = null; }
   if (!r || !(Date.now() - Number(r.ts) < 20 * 60000)) { try { sessionStorage.removeItem(PX_K()); } catch (e) { } return null; }
   r.mio = !!(r.mio && (cuentaLeer() || {}).id === r.conto_id);
+  r.k = r.mio ? cuentaLeer() : null;   // v0.10.102: la llave del telefono SOLO in memoria, presa prima che il conto chiuso la faccia dimenticare (serve al ponte ③)
   if (qs.get('pe') === 'no') { r.cancelado = true; try { sessionStorage.removeItem(PX_K()); } catch (e) { } }   // 🎛 BKP: il cancel_url di pay porta &pe=no
   return r;
 }
