@@ -506,6 +506,7 @@ button{font-family:inherit}
    gli altri .envG (Enviar pedido…) e il ramo WhatsApp (.waspento) restano verdi. */
 .xpr .envG.xgo{background:var(--acc);color:#1A0E06;box-shadow:0 3px 0 rgba(0,0,0,.35);animation-name:xgoPulseAcc}
 .xpr .envG.xgo span{opacity:.9}
+.envG .xsub{font-size:10.5px;font-weight:600;opacity:.85}   /* v0.10.96: «(tarjetas pronto)», più piccola della cosa attiva */
 .xpr .envG.xgo:disabled{filter:saturate(.55)}
 .xpr .envG.xgo.waspento{box-shadow:none;animation-name:xgoPulse}
 @keyframes xgoPulseAcc{0%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,.6)}70%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 12px rgba(255,106,31,0)}100%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,0)}}
@@ -662,7 +663,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.95</div>
+<div class="ver" id="ver">menu v0.10.96</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -773,7 +774,10 @@ const CANC = { en: 'Cancel', pt: 'Cancelar', it: 'Annulla', zh: '取消', ko: '�
 Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
 /* v0.10.63 · D-570 (Alberto 25-nov): oggi il Pago Express è solo il modulo delle transferencias, le carte mancano ⇒ si dice al cliente, nelle 8 lingue */
 [['Transferencia bancaria', { en: 'Bank transfer', pt: 'Transferência bancária', it: 'Bonifico bancario', zh: '银行转账', ko: '계좌이체', de: 'Banküberweisung', fr: 'Virement bancaire', ja: '銀行振込' }],
-  ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }]]
+  ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }],
+  // v0.10.96 (Alberto 29-nov 17:1x: «Transferencia · Pronto: tarjetas" si legge nei due modi»): la cosa attiva in grande, la futura fra parentesi
+  ['Habilitado: Transferencia bancaria', { en: 'Available: bank transfer', pt: 'Disponível: transferência bancária', it: 'Attivo: bonifico bancario', zh: '可用：银行转账', ko: '이용 가능: 계좌이체', de: 'Verfügbar: Banküberweisung', fr: 'Disponible : virement bancaire', ja: '利用可能：銀行振込' }],
+  ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }]]
   .forEach(([k, v]) => Object.keys(v).forEach((l) => { if (TR[l]) TR[l][k] = v[l]; }));
 /* v0.10.75 · «LE LINGUE DEL QR» (🎛 V35 26-nov; Alberto sul QR della 998 in inglese: «pago express in inglese non si capisce e pagado è in
    spagnolo»): TUTTO il flusso del pago nelle 8 lingue. Le frasi con un pezzo variabile sono UNA frase con segnaposto (`Tf`): {g} chi serve la
@@ -2077,6 +2081,8 @@ async function pxLeve() {
   } catch (e) { S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
+/* v0.10.96 · il sottotitolo dei bottoni del Pago Express: ciò che c'è oggi in chiaro, le carte fra parentesi e più piccole (Alberto 29-nov) */
+const pxSub = () => T('Habilitado: Transferencia bancaria') + ' <small class="xsub">' + T('(tarjetas pronto)') + '</small>';
 /* v0.10.64 (🎛 «IL QR DELLA 999 MOSTRA IL CONTO DELLA 998», 25-nov): il Pago Express si offre SOLO su un conto letto adesso. Con «actualizando…»
    (`ccAgg` reintenta) il foglio mostra l'ultimo conto visto, che può essere già morto e pagato: lì non si paga. Fresco = esito del bordo < 30 s. */
 const PX_FRESCO_MS = 30000;
@@ -2116,7 +2122,7 @@ function pxHTML(m) {
       '<div class="rcv-f">' + esc(T('Arriba está la propina sugerida (10%). La propina es voluntaria.')) + '</div>' : '') +
     // v0.10.66 (🎛 su «LA 🟡 O1 È CURATA»): il totale è cambiato durante la rilettura ⇒ una riga SOPRA il bottone, con l'importo nuovo
     (px.cambio ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(Tf('El total cambió a {t}. Toca de nuevo para pagar.', { t: clp(tot) })) + '</div>' : '') +
-    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : T('Transferencia bancaria') + ' · ' + T('Pronto: tarjetas')) + '</span></button>' +
+    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : pxSub()) + '</span></button>' +
     msg + fiduciaHTML() + '</div>';
 }
 const pxErr = (j) => String((j && (j.motivo || j.error)) || '');
@@ -2223,7 +2229,7 @@ function cuentaHTML() {
     '<div class="xpr"><div class="xt">⚡ ' + T('No pierdas tiempo: usa el PAGO EXPRESS') + '</div>' +
       '<div class="xb"><span>✓ ' + T('rápido') + '</span><span>✓ ' + T('seguro') + '</span><span>✓ ' + T('boleta a tu WhatsApp') + '</span></div>' +
       '<button class="envG xgo" data-xgo="1" data-a="' + (c.base <= 0 ? 'nada' : waPronto ? 'pagoExpress' : 'waFalta') + '"><b>⚡ ' + T('PAGO EXPRESS') + ' · <em id="pgTotS">' + clp(c.totale) + '</em></b><span>' +
-        (c.chiude ? '🎉 ' + T('con esto cierras la mesa') : T('Transferencia bancaria') + ' · ' + T('Pronto: tarjetas')) + '</span></button>' +
+        (c.chiude ? '🎉 ' + T('con esto cierras la mesa') : pxSub()) + '</span></button>' +
       fiduciaHTML() + '</div>' +
     '<button class="segui" data-xpos="1" data-a="' + (c.base <= 0 ? 'nada' : waPronto ? 'pagoPos' : 'waFalta') + '"' + (c.base > 0 ? '' : ' disabled') + '>' + T('Prefiero esperar la máquina (POS)') + '</button></div>';
 }
