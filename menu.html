@@ -681,7 +681,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.103</div>
+<div class="ver" id="ver">menu v0.10.104</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -2008,19 +2008,44 @@ function ccPill(cons) {
   if (m && !m.cerrada && m.righe.length) { if (!m.resta_ignota && Number(m.total) > 0 && Number(m.resta) <= 0) return '✓'; return clp(m.resta_ignota ? m.total : m.resta); }
   const mie = sommaRighe(righeMie()); return mie > 0 ? clp(mie) : '';   // v0.10.35: la pillola dice lo stesso numero del foglio, solo il conto della llave di adesso
 }
+/* ═══ v0.10.104 · ?tempi=1 — LA MISURA DEL PAGO EXPRESS SUL TELEFONO VERO (🎛 «ⓐ e ⓑ sì», ⚙️ 18:06 «LA PARTE DOPO IL PAGO È SOTTO IL SECONDO») ═══
+   Alberto 29-nov: «l'ho trovato un po' lento». Il bordo sa solo il suo tempo interno; il muro lo vede solo il telefono (R8: muro e t_ms insieme).
+   Con `?tempi=1` (che si ricorda nella scheda, perché il ritorno da Fintoc può perdere la query) un riquadro in basso dice, in ms:
+   la pagina pronta · ogni /cuentaConto (muro e t_ms del bordo) · /checkout-conto (muro e t_ms) · il tempo passato fuori, in Fintoc · dal ritorno al «¡Pagado!».
+   🔒 NIENTE va da nessuna parte: i numeri restano nella scheda (sessionStorage, solo nomi di passo e millisecondi, nessun dato del cliente).
+   Senza `?tempi=1` nessuna riga di questo blocco fa qualcosa. */
+const TEMPI_K = 'pinsita_tempi';
+const TEMPI = (() => { try { if (qs.get('tempi') === '1') sessionStorage.setItem(TEMPI_K + '_on', '1'); if (qs.get('tempi') === '0') sessionStorage.removeItem(TEMPI_K + '_on');
+  return sessionStorage.getItem(TEMPI_K + '_on') === '1'; } catch (e) { return qs.get('tempi') === '1'; } })();
+function tempo(passo, ms, tms) {
+  if (!TEMPI) return;
+  let L = []; try { L = JSON.parse(sessionStorage.getItem(TEMPI_K) || '[]'); } catch (e) { L = []; }
+  L.push({ p: String(passo), ms: Math.round(Number(ms) || 0), tms: Number.isFinite(Number(tms)) && tms !== null && tms !== undefined ? Math.round(Number(tms)) : null, h: new Date().toTimeString().slice(0, 8) });
+  L = L.slice(-14); try { sessionStorage.setItem(TEMPI_K, JSON.stringify(L)); } catch (e) { /* solo a schermo */ }
+  tempiPinta(L);
+}
+function tempiPinta(L) {
+  if (!TEMPI) return;
+  if (!L) { try { L = JSON.parse(sessionStorage.getItem(TEMPI_K) || '[]'); } catch (e) { L = []; } }
+  let d = document.getElementById('tempiBox');
+  if (!d) { d = document.createElement('div'); d.id = 'tempiBox'; d.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:9999;max-width:calc(100vw - 12px);background:rgba(0,0,0,.85);color:#9f9;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border-radius:8px;pointer-events:auto'; document.body.appendChild(d); }
+  d.innerHTML = '<b style="color:#fff">⏱ tempi</b> <a href="#" style="color:#fc6" onclick="try{sessionStorage.removeItem(\'' + TEMPI_K + '\')}catch(e){};document.getElementById(\'tempiBox\').remove();return false">borra</a><br>' +
+    L.map((x) => esc(x.h) + ' · ' + esc(x.p) + ' · <b style="color:#fff">' + x.ms + ' ms</b>' + (x.tms !== null ? ' (bordo ' + x.tms + ')' : '')).join('<br>');
+}
 async function ccLeggi() {
   const k = ccChiave();
   if (!MESA || !k) { S.cuentaMesa = null; S.ccNota = 'sin_llave'; return; }
   if (CC_VOLO) return CC_VOLO;
   CC_VOLO = (async () => {
     const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 4000);
-    let st = 0, r = null;
+    let st = 0, r = null; const tT = performance.now();   // v0.10.104 · ?tempi=1
     try {
       const res = await fetch(BORDO + '/cuentaConto/' + encodeURIComponent(LOCAL), { method: 'POST', cache: 'no-store', signal: ctrl.signal,
         headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Borde-Token': TOKEN_LETTURA },
         body: JSON.stringify({ conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: MESA }) });
       st = res.status; r = await res.json().catch(() => null);
     } catch (e) { r = null; } finally { clearTimeout(tid); }
+    tempo('/cuentaConto' + (st ? ' ' + st : ' ✗'), performance.now() - tT, r && r.t_ms);
     /* un 404 qualsiasi = la rotta non c'è (anche un bordo senza /cuentaConto, come il vivo .190): il 🧾 resta nascosto */
     if (st === 404 || (r && (r.error === 'ruta_apagada' || r.error === 'token_invalid'))) { S.ccRuta = false; S.cuentaMesa = null; S.ccNota = ''; S.ccAgg = ''; return; }
     if (!r || st === 0 || st >= 500 || r.reintenta) { S.ccAgg = 'reintenta'; if (r && r.ok === false) S.ccRuta = true; return; }   // non un esito: resta l'ultimo conto visto
@@ -2051,6 +2076,7 @@ async function ccLeggi() {
 async function ccGiro() { await ccLeggi(); pxRitornoFatto(); if (!scrivendo()) pinta(); }
 /* v0.10.56: il conto si è chiuso dopo il ritorno da Fintoc ⇒ il segno del ritorno non serve più (un ricarico non ridice «confirmando») */
 function pxRitornoFatto() { if (S.px && S.px.ritorno && S.cuentaMesa && S.cuentaMesa.cerrada) { try { sessionStorage.removeItem(PX_K()); } catch (e) { /* niente */ }
+  if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); }   // v0.10.104
   if (S.px.ritorno.mio && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } } }   // v0.10.103 · il ponte ③: la leva è del bordo (404 = spenta)
 /* ═══ v0.10.102 · IL PONTE ③ DELLA BOLETA (🎛 17:49 «③ IL PONTE: SÌ, SCRIVILO ADESSO»; proposta ⚙️ 17:49 «OGGI NON ESISTE NIENTE DI WHATSAPP BUSINESS») ═══
    TAMPONE dichiarato (lo dice il 🎛): lo uccide il WhatsApp Business vero col template «boleta» approvato da Meta; la data si scrive quando Alberto ha
@@ -2265,18 +2291,20 @@ async function pxPaga() {
   S.px.stato = 'abriendo'; S.px.msg = ''; pinta();
   let j = null, st = 0;
   for (let i = 0; i < 3; i++) {
-    const ctrl = new AbortController(), tid = setTimeout(() => ctrl.abort(), 15000);
+    const ctrl = new AbortController(), tid = setTimeout(() => ctrl.abort(), 15000), tT = performance.now();   // v0.10.104 · ?tempi=1
     try {
       const r = await fetch(PAY + '/checkout-conto', { method: 'POST', cache: 'no-store', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({ l: LOCAL, conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: mesaConto(), propina_pct: pxPct(), uid_pago: S.px.uid },
           cor ? { cliente_correo: cor } : {})) });   // v0.10.101 · B: il campo c'è solo con una mail valida e la leva accesa
       st = r.status; j = await r.json().catch(() => null);
     } catch (e) { j = null; st = 0; } finally { clearTimeout(tid); }
+    tempo('/checkout-conto' + (st ? ' ' + st : ' ✗') + (i ? ' (intento ' + (i + 1) + ')' : ''), performance.now() - tT, j && j.t_ms);   // v0.10.104
     const ses = j && j.ok === true ? (j.ya || j) : null;
     if (ses && typeof ses.redirect_url === 'string' && /^https:\/\//.test(ses.redirect_url)) {
       // v0.10.101 · B: della mail si ricorda solo la forma mascherata, e solo se pay l'ha accettata (`correo: "ok"`, contratto ⚙️)
       const corM = cor && ((j && j.correo) === 'ok' || (ses && ses.correo) === 'ok') ? correoMasc(cor) : '';
       try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {}))); } catch (e) { /* il ritorno dirà solo «confirmando» */ }
+      if (TEMPI) { try { sessionStorage.setItem(TEMPI_K + '_via', String(Date.now())); } catch (e) { /* niente */ } }   // v0.10.104: l'istante del salto a Fintoc
       location.href = ses.redirect_url; return;
     }
     if ((j === null || st >= 500 || pxErr(j) === 'reintenta' || pxErr(j) === 'resta_ignota') && pxErr(j) !== 'pago_en_curso' && pxErr(j) !== 'checkout_conto_off' && i < 2) { await new Promise((ok) => setTimeout(ok, 3000)); continue; }
@@ -3586,6 +3614,10 @@ async function memberCarica() {
     }
     if (SOLO_PAGO && !pagoMesaOn()) { S.cuenta = true; S.palco = false; }   // v0.10.68 · D-576: dal QR del garzón la pagina è solo il foglio, da subito («Leyendo tu cuenta…»)
     pinta();
+    if (TEMPI) {   // v0.10.104 · ?tempi=1: la pagina disegnata (carta + config dal bordo) e, se si torna da Fintoc, il tempo passato là
+      tempo('página dibujada (desde que abrió)', performance.now());
+      try { const via = Number(sessionStorage.getItem(TEMPI_K + '_via') || 0); if (via > 0) { sessionStorage.removeItem(TEMPI_K + '_via'); tempo('fuera, en Fintoc (salto → vuelta)', performance.timeOrigin - via); } } catch (e) { /* niente */ }
+    }
     /* v0.10.56: il QR del garzón (?pagar=1#cid&cl) apre il foglio del conto; il ritorno da Fintoc lo riapre in «confirmando».
        🔴 Il ritorno si legge PRIMA di ogni lettura del conto: un conto chiuso fa dimenticare la llave del telefono (v0.10.38), e dopo non si
        saprebbe più che il pago era di questo telefono (si direbbe «confirmando» per sempre invece di «¡Pagado!»). */
