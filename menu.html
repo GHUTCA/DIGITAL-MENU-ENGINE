@@ -67,6 +67,11 @@ button{font-family:inherit}
 .chi .msal{display:inline-block;margin-left:7px;padding:2px 9px;border:1px solid var(--suave);border-radius:999px;background:none;color:var(--txt);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
 .chi span.pst{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:var(--txt);border:1px solid var(--linea2);border-radius:99px;padding:1px 9px;letter-spacing:.05em;text-transform:uppercase;max-width:100%}
 .chi span{display:block;font-size:11px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v0.10.98 · la testa della pagina di pago dal QR del garzón (mockup 25-nov): marchio a sinistra, «te atiende · Mesa N» a destra */
+.spm{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;margin-right:4px}
+.spm span{font-size:12px;color:var(--suave)}
+.spm b{font-size:19px;font-weight:800;color:var(--txt)}
+.chi small.spsub{display:block;margin-top:3px;font-size:9.5px;font-weight:700;letter-spacing:.32em;color:var(--suave)}   /* v0.10.99: «BACKSTAGE» */
 .z3{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 /* v0.9.9 (Alberto in prova: «la barra di scroll a destra deve sparire»): si scorre col dito, la barra non serve. Vale per ogni pannello che scorre. */
 .z3,.det,.pal-dj,.ped{scrollbar-width:none}
@@ -500,6 +505,19 @@ button{font-family:inherit}
 .xpr .envG.xgo.waspento{background:var(--ok);color:var(--ok-txt);border:0}   /* v0.9.31: niente tratteggio velato */
 .xwa input{background:var(--sup)!important}
 .xpr .envG.xgo{animation:xgoPulse 2.4s ease-out infinite}
+/* v0.10.95 (Alberto 29-nov 17:0x: «il bordino verde chiaro che appare nel pay express … un altro colore che lo faccia ben visibile e cliccabile»):
+   il bottone del pago prende il RAME (--acc), il colore di casa per «denaro e azione, tocca qui» (PATTERN_SEMANTICA_DEL_COLORE r.127); il verde resta
+   il «fatto». Testo scuro fisso: sul rame il bianco non regge il contrasto. Un'ombra sotto lo fa sembrare un bottone. Solo il bottone del pago:
+   gli altri .envG (Enviar pedido…) e il ramo WhatsApp (.waspento) restano verdi. */
+.xpr .envG.xgo{background:var(--acc);color:#1A0E06;box-shadow:0 3px 0 rgba(0,0,0,.35);animation-name:xgoPulseAcc}
+.xpr .envG.xgo span{opacity:.9}
+.xmesa{display:flex;flex-direction:column;align-items:center;line-height:1;margin:6px 0 10px;color:var(--txt)}   /* v0.10.97: la mesa pagata, da lontano */
+.xmesa small{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
+.xmesa b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.envG .xsub{font-size:10.5px;font-weight:600;opacity:.85}   /* v0.10.96: «(tarjetas pronto)», più piccola della cosa attiva */
+.xpr .envG.xgo:disabled{filter:saturate(.55)}
+.xpr .envG.xgo.waspento{box-shadow:none;animation-name:xgoPulse}
+@keyframes xgoPulseAcc{0%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,.6)}70%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 12px rgba(255,106,31,0)}100%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,0)}}
 @keyframes xgoPulse{0%{box-shadow:0 0 0 0 rgba(139,158,79,.6)}70%{box-shadow:0 0 0 12px rgba(139,158,79,0)}100%{box-shadow:0 0 0 0 rgba(139,158,79,0)}}
 .xsec{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--sup);border:1.5px solid var(--ok);border-left:6px solid var(--ok);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--txt);text-align:left}   /* v0.9.33: evidente, non più grande */
 .xsec .xlk{flex:0 0 auto;font-size:18px}
@@ -539,6 +557,9 @@ button{font-family:inherit}
 .pgx .rqq button,.pgx .rstp .rdiv{background:#EFE5D2;border:1.5px solid #CDBFA8;border-radius:5px;padding:4px 8px;text-decoration:none;color:#2A2118;font-size:12px}
 .pgx .rprop button{background:#FFFDF7}
 .pgx .rprop button.on{background:#2A2118}
+/* v0.10.99 (mockup 25-nov, colonna ①: la propina scelta è ORO): dentro il box scuro del Pago Express la scelta scura #2A2118 spariva nel fondo e
+   sembrava spenta. Solo dentro .xpr (stessa specificità di .pgx, viene dopo e vince); la propina del foglio di carta resta com'era. */
+.xpr .rprop button.on{background:var(--oro);border-color:var(--oro);color:#1A0E06}
 .pgx .rstp button:not(.rdiv){background:#FFFDF7}
 .pgx .rstp button:disabled{opacity:1;color:#CDBFA8;border-color:#CDBFA8}
 .pgx .xwak button{background:var(--sup);border:1.5px solid var(--linea2);border-radius:6px;padding:3px 8px;text-decoration:none}
@@ -653,7 +674,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.93</div>
+<div class="ver" id="ver">menu v0.10.99</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -677,6 +698,15 @@ const LLAVE_SALA = (() => { if (!PAGAR || !MESA) return null; const h = new URLS
    la mesa) la pagina è SOLO il foglio «Tu cuenta», a tutta pagina: niente carta dietro, niente ✕, niente «Volver al menú» né «Pedir la cuenta»
    (il garzón è lì). Stesso foglio e stesse regole del QR del tavolo: si verifica un pezzo di codice solo. */
 const SOLO_PAGO = PAGAR && !!MESA;
+/* v0.10.99 (mockup 25-nov «te atiende Wilbert · Mesa 24», 🎛 17:32 ①): il nome del garzón NON arriva oggi né col QR (sala_nueva r.3681 mette solo
+   cid e cl) né col conto (`/cuentaConto` del bordo, r.17618, non lo porta). La sala lo conosce quando chiede la llave (`llaveSala {…, nombre}`):
+   se lo aggiunge al # del QR come `&n=<nombre>` (🛎), qui si legge. Solo il primo nome, solo lettere: il # non va al server e si toglie dalla barra. */
+const NOMBRE_SALA = (() => { if (!SOLO_PAGO) return ''; try { const n = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('n') || '';
+  const p = n.trim().split(/\s+/)[0] || ''; return /^[\p{L}][\p{L}'-]{0,24}$/u.test(p) ? p : ''; } catch (e) { return ''; } })();
+/* v0.10.99 · ③ il sottotitolo del marchio («BKS · BACKSTAGE» del mockup). TAMPONE dichiarato: la config del locale non ha un campo per il
+   sottotitolo, quindi per BKS lo scrivo qui. Lo uccide la chiave `brand_sub` in menu_config (la legge già la riga sotto, e vince); la data è
+   quella in cui 🚚/⚙️ la scrivono per BKS — chiesta in bacheca il 29-nov. Un altro locale senza `brand_sub` non ha sottotitolo. */
+const BRAND_SUB = () => String((S.cfg && S.cfg.brand_sub) || (LOCAL === 'BKS' ? 'BACKSTAGE' : '')).trim();
 if (PAGAR && location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* la barra resta com'è: la llave resta comunque solo in memoria */ } }
 const PAY = 'https://pinsita-pay.alberto-agostini.workers.dev';
 /* ═══ PINSA (Alberto 29-ott) · I TRE CANALI DELLO STESSO LOCAL: il canale lo dice il QR, non la config ═══
@@ -764,7 +794,10 @@ const CANC = { en: 'Cancel', pt: 'Cancelar', it: 'Annulla', zh: '取消', ko: '�
 Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
 /* v0.10.63 · D-570 (Alberto 25-nov): oggi il Pago Express è solo il modulo delle transferencias, le carte mancano ⇒ si dice al cliente, nelle 8 lingue */
 [['Transferencia bancaria', { en: 'Bank transfer', pt: 'Transferência bancária', it: 'Bonifico bancario', zh: '银行转账', ko: '계좌이체', de: 'Banküberweisung', fr: 'Virement bancaire', ja: '銀行振込' }],
-  ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }]]
+  ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }],
+  // v0.10.96 (Alberto 29-nov 17:1x: «Transferencia · Pronto: tarjetas" si legge nei due modi»): la cosa attiva in grande, la futura fra parentesi
+  ['Habilitado: Transferencia bancaria', { en: 'Available: bank transfer', pt: 'Disponível: transferência bancária', it: 'Attivo: bonifico bancario', zh: '可用：银行转账', ko: '이용 가능: 계좌이체', de: 'Verfügbar: Banküberweisung', fr: 'Disponible : virement bancaire', ja: '利用可能：銀行振込' }],
+  ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }]]
   .forEach(([k, v]) => Object.keys(v).forEach((l) => { if (TR[l]) TR[l][k] = v[l]; }));
 /* v0.10.75 · «LE LINGUE DEL QR» (🎛 V35 26-nov; Alberto sul QR della 998 in inglese: «pago express in inglese non si capisce e pagado è in
    spagnolo»): TUTTO il flusso del pago nelle 8 lingue. Le frasi con un pezzo variabile sono UNA frase con segnaposto (`Tf`): {g} chi serve la
@@ -792,6 +825,9 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.', { en: 'Payment cancelled. You can try again or ask your waiter for the bill.', pt: 'Pagamento cancelado. Você pode tentar de novo ou pedir a conta ao seu garçom.', it: 'Pagamento annullato. Puoi riprovare o chiedere il conto a chi ti serve.', zh: '付款已取消。你可以再试一次，或向服务员要账单。', ko: '결제가 취소되었어요. 다시 시도하거나 직원에게 계산서를 요청해 주세요.', de: 'Zahlung abgebrochen. Du kannst es erneut versuchen oder das Servicepersonal um die Rechnung bitten.', fr: 'Paiement annulé. Tu peux réessayer ou demander l\'addition à ton serveur.', ja: 'お支払いがキャンセルされました。もう一度お試しいただくか、スタッフにお会計をお申し付けください。' }],
   ['¡Pagado!', { en: 'Paid!', pt: 'Pago!', it: 'Pagato!', zh: '已付款！', ko: '결제 완료!', de: 'Bezahlt!', fr: 'Payé !', ja: 'お支払い完了！' }],
   ['PAGADO', { en: 'PAID', pt: 'PAGO', it: 'PAGATO', zh: '已付款', ko: '결제 완료', de: 'BEZAHLT', fr: 'PAYÉ', ja: '支払済' }],   // v0.10.93: il timbro sul conto pagato
+  // v0.10.94: la riga del box Express Pay quando la propina scelta non è il 10%
+  ['Pagas {t} · consumo {c} + propina {p}', { en: 'You pay {t} · bill {c} + tip {p}', pt: 'Você paga {t} · consumo {c} + gorjeta {p}', it: 'Paghi {t} · consumo {c} + mancia {p}', zh: '你支付 {t} · 消费 {c} + 小费 {p}', ko: '결제 금액 {t} · 이용 금액 {c} + 팁 {p}', de: 'Du zahlst {t} · Verzehr {c} + Trinkgeld {p}', fr: 'Tu paies {t} · consommation {c} + pourboire {p}', ja: 'お支払い {t} · ご利用 {c} + チップ {p}' }],
+  ['Arriba está la propina sugerida (10%). La propina es voluntaria.', { en: 'Above is the suggested tip (10%). Tipping is optional.', pt: 'Acima está a gorjeta sugerida (10%). A gorjeta é voluntária.', it: 'Sopra c\'è la mancia suggerita (10%). La mancia è volontaria.', zh: '上方是建议小费（10%）。小费自愿。', ko: '위는 권장 팁(10%)입니다. 팁은 선택 사항이에요.', de: 'Oben steht das empfohlene Trinkgeld (10 %). Trinkgeld ist freiwillig.', fr: 'Au-dessus, le pourboire suggéré (10 %). Le pourboire est facultatif.', ja: '上は目安のチップ（10%）です。チップは任意です。' }],
   ['Confirmando el pago…', { en: 'Confirming payment…', pt: 'Confirmando o pagamento…', it: 'Conferma del pagamento…', zh: '正在确认付款…', ko: '결제 확인 중…', de: 'Zahlung wird bestätigt…', fr: 'Confirmation du paiement…', ja: 'お支払いを確認中…' }],
   ['si completaste el pago, tu mesero lo verá en su pantalla en unos segundos', { en: 'if you completed the payment, your waiter will see it on their screen in a few seconds', pt: 'se você concluiu o pagamento, seu garçom verá na tela em alguns segundos', it: 'se hai completato il pagamento, chi ti serve lo vedrà sul suo schermo tra pochi secondi', zh: '如果你已完成付款，服务员几秒钟后就会在屏幕上看到', ko: '결제를 완료했다면 몇 초 후 직원 화면에 표시돼요', de: 'wenn du die Zahlung abgeschlossen hast, sieht das Servicepersonal sie in wenigen Sekunden auf dem Bildschirm', fr: 'si tu as terminé le paiement, ton serveur le verra sur son écran dans quelques secondes', ja: 'お支払いが完了していれば、数秒でスタッフの画面に表示されます' }],
   ['sin', { en: 'none', pt: 'sem', it: 'no', zh: '不要', ko: '없음', de: 'ohne', fr: 'sans', ja: 'なし' }],
@@ -1264,6 +1300,12 @@ function gruppi() {
 /* ═══ il disegno ═══ */
 function z1() {
   const brand = (S.cfg && S.cfg.brand_name) || LOCAL;
+  /* v0.10.98 · dal QR del garzón la testa è quella del mockup del 25-nov, non quella del menu: a sinistra il marchio, a destra chi ti serve e la
+     mesa in grande. Niente chip della mesa, niente 🔍, DJ, 🧾. Resta solo il 🌐, piccolo: il cliente straniero deve poter leggere il conto. */
+  if (SOLO_PAGO) { const at = NOMBRE_SALA || S.atiende, sub = BRAND_SUB();
+    return '<div class="chi spg"><b class="mrc">' + esc(brand) + '</b>' + (sub ? '<small class="spsub">' + esc(sub) + '</small>' : '') + '</div>' +
+    '<div class="spm">' + (at ? '<span>' + T('te atiende') + ' ' + esc(at) + '</span>' : '') + '<b>' + T('Mesa') + ' ' + esc(mesaConto()) + '</b></div>' +
+    '<button class="glb" data-a="lingueApri" aria-label="Idioma">🌐</button>'; }
   const sotto = CANAL ? esc(POSTO()) : (cartelStriscia() || 'Para pedir, escanea el QR de tu mesa');   // v0.10.80: dopo il cartello, la sua riga «Ahora: …»
   // la casetta compare FUORI dall'inizio (mockup 21-ott: «come ritorno all'inizio?»); all'inizio non serve
   const casa = inPalco() || SOLO_PAGO ? '' : '<button class="casa" data-a="inicio" aria-label="Inicio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>';
@@ -1998,7 +2040,7 @@ const ccEta = (ts) => { const s = Math.max(0, Math.round((Date.now() - (Number(t
 const propSug10 = (c) => Math.round((Number(c) || 0) * 0.1);   // v0.10.38: la stessa regola della sala nueva (propSug) e della carta
 function cuentaMesaHTML() {
   const m = S.cuentaMesa, X = SOLO_PAGO ? '' : '<button class="pedx" data-a="cuentaChiudi">✕</button>';
-  const gz = S.atiende ? esc(S.atiende) : esc(T('tu garzón'));   // v0.10.68: «díselo a Wilbert», se il bordo ha detto chi serve la mesa · v0.10.75: il ripiego tradotto
+  const gz = (NOMBRE_SALA || S.atiende) ? esc(NOMBRE_SALA || S.atiende) : esc(T('tu garzón'));   // v0.10.99: anche il nome che porta il QR della sala   // v0.10.68: «díselo a Wilbert», se il bordo ha detto chi serve la mesa · v0.10.75: il ripiego tradotto
   const box = (tit, txt, rosso) => '<div class="msg"' + (rosso ? ' style="color:var(--rosso,#c0392b)"' : '') + '><b>' + tit + '</b>' + txt + '</div>';
   /* v0.10.67 (🎛 «OGGI OGNI CASO IN CUI IL CONTO NON SI LEGGE», 25-nov): il QR di pago del garzón (`&pagar=1`) che non riesce a leggere un
      conto da pagare non cade più sulla carta in silenzio: lo dice. Nessun importo, nessun bottone di pago. v0.10.68: le frasi del mockup ③. */
@@ -2065,6 +2107,8 @@ async function pxLeve() {
   } catch (e) { S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
+/* v0.10.96 · il sottotitolo dei bottoni del Pago Express: ciò che c'è oggi in chiaro, le carte fra parentesi e più piccole (Alberto 29-nov) */
+const pxSub = () => T('Habilitado: Transferencia bancaria') + ' <small class="xsub">' + T('(tarjetas pronto)') + '</small>';
 /* v0.10.64 (🎛 «IL QR DELLA 999 MOSTRA IL CONTO DELLA 998», 25-nov): il Pago Express si offre SOLO su un conto letto adesso. Con «actualizando…»
    (`ccAgg` reintenta) il foglio mostra l'ultimo conto visto, che può essere già morto e pagato: lì non si paga. Fresco = esito del bordo < 30 s. */
 const PX_FRESCO_MS = 30000;
@@ -2085,7 +2129,11 @@ function pxHTML(m) {
     /* v0.10.93 (Alberto 29-nov, prova sulla 998: «riavere sulla precuenta pagata il timbro PAID / PAGADO che c'era prima»): il timbro del vecchio
        comprobante (`.stamp`, cuentaHTML) torna sul foglio «Tu cuenta», SOLO quando il bordo dice il conto chiuso e la llave è di questo telefono.
        «Confirmando…» (QR del garzón, llave persa col salto a Fintoc) non timbra: un timbro che anticipa il bordo direbbe pagato un pago non visto. */
-    return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
+    /* v0.10.97 (Alberto 29-nov 17:13, sulla 200 pagata: «metterei la MESA 200 più grande che si veda bene»): il cliente mostra il telefono al garzón,
+       che deve leggere a colpo d'occhio QUALE mesa è pagata. La mesa grande sta sotto il timbro, solo sul conto pagato; le righe del conto non cambiano. */
+    const mesaPag = ok ? String((m && m.mesa) || mesaConto() || '').trim() : '';
+    return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' +
+      (mesaPag ? '<div class="xmesa"><small>' + T('Mesa') + '</small><b>' + esc(mesaPag) + '</b></div>' : '') : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
       : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>';
   }
   const msg = px.msg ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(T(px.msg)) + '</div>' : '';
@@ -2098,9 +2146,13 @@ function pxHTML(m) {
   const prop = [10, 15, 0].map((k) => '<button class="' + (pct === k ? 'on' : '') + '" data-a="pxProp" data-k="' + k + '"' + (vola ? ' disabled' : '') + '>' + (k ? k + '%' : T('sin')) + '</button>').join('');
   return '<div class="xpr"><div class="xt">⚡ ' + (SOLO_PAGO ? T('Paga aquí, sin esperar la máquina') : T('No pierdas tiempo: usa el PAGO EXPRESS')) + '</div>' +
     '<div class="rcv-r"><span class="rprop">' + T('PROPINA') + ' ' + prop + '</span><span>' + clp(tot - base) + '</span></div>' +
+    /* v0.10.94 (Alberto 29-nov 16:56, «sì alla proposta di MENU»: sulla 200 con propina «sin» la precuenta diceva TOTAL $3.509 e il bottone $3.190).
+       La precuenta resta fissa (D-527); quando la propina scelta qui non è il 10% il box dice il SUO totale, con la stessa somma del bottone. */
+    (pct !== 10 ? '<div class="rcv-r big"><span>' + esc(Tf('Pagas {t} · consumo {c} + propina {p}', { t: clp(tot), c: clp(base), p: clp(tot - base) })) + '</span></div>' +
+      '<div class="rcv-f">' + esc(T('Arriba está la propina sugerida (10%). La propina es voluntaria.')) + '</div>' : '') +
     // v0.10.66 (🎛 su «LA 🟡 O1 È CURATA»): il totale è cambiato durante la rilettura ⇒ una riga SOPRA il bottone, con l'importo nuovo
     (px.cambio ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(Tf('El total cambió a {t}. Toca de nuevo para pagar.', { t: clp(tot) })) + '</div>' : '') +
-    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : T('Transferencia bancaria') + ' · ' + T('Pronto: tarjetas')) + '</span></button>' +
+    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : pxSub()) + '</span></button>' +
     msg + fiduciaHTML() + '</div>';
 }
 const pxErr = (j) => String((j && (j.motivo || j.error)) || '');
@@ -2207,7 +2259,7 @@ function cuentaHTML() {
     '<div class="xpr"><div class="xt">⚡ ' + T('No pierdas tiempo: usa el PAGO EXPRESS') + '</div>' +
       '<div class="xb"><span>✓ ' + T('rápido') + '</span><span>✓ ' + T('seguro') + '</span><span>✓ ' + T('boleta a tu WhatsApp') + '</span></div>' +
       '<button class="envG xgo" data-xgo="1" data-a="' + (c.base <= 0 ? 'nada' : waPronto ? 'pagoExpress' : 'waFalta') + '"><b>⚡ ' + T('PAGO EXPRESS') + ' · <em id="pgTotS">' + clp(c.totale) + '</em></b><span>' +
-        (c.chiude ? '🎉 ' + T('con esto cierras la mesa') : T('Transferencia bancaria') + ' · ' + T('Pronto: tarjetas')) + '</span></button>' +
+        (c.chiude ? '🎉 ' + T('con esto cierras la mesa') : pxSub()) + '</span></button>' +
       fiduciaHTML() + '</div>' +
     '<button class="segui" data-xpos="1" data-a="' + (c.base <= 0 ? 'nada' : waPronto ? 'pagoPos' : 'waFalta') + '"' + (c.base > 0 ? '' : ' disabled') + '>' + T('Prefiero esperar la máquina (POS)') + '</button></div>';
 }
@@ -3275,10 +3327,12 @@ function fasciaPelle() {
 }
 function vestiPelle() {
   // un local col tema suo (config `tema`=claro, PINSA) non cambia pelle con l'ora: body.dia coprirebbe i suoi token di :root.claro
-  const dia = !document.documentElement.classList.contains('claro') && fasciaPelle() === 'dia', v = S.vet || {}, app = document.getElementById('app');
+  /* v0.10.98 (Alberto 29-nov 17:3x: «l'interfaccia del pago express da sala è una sua, non deve entrare nel menu QR»; mockup approvato
+     `4_CANTIERE_MENU/MOCKUP_PAGO_QR_MESERO_25NOV2026`): dal QR del garzón la pagina è scura e senza le strelitzie, a qualsiasi ora. */
+  const dia = !SOLO_PAGO && !document.documentElement.classList.contains('claro') && fasciaPelle() === 'dia', v = S.vet || {}, app = document.getElementById('app');
   document.body.classList.toggle('dia', dia);
   const fo = dia ? v.fondo_dia : (v.fondo_noche || v.fondo);
-  if (PATH_VET.test(fo || '')) { app.style.setProperty('--fondo', 'url("' + fo + '")'); app.classList.add('confondo'); } else app.classList.remove('confondo');
+  if (!SOLO_PAGO && PATH_VET.test(fo || '')) { app.style.setProperty('--fondo', 'url("' + fo + '")'); app.classList.add('confondo'); } else app.classList.remove('confondo');
   const tc = document.getElementById('tc'); if (tc) tc.setAttribute('content', dia ? '#EFE2CF' : '#0A0806');
 }
 /* ═══ v0.9.3 · LA VOCE DEL CLIENTE (Alberto 30-ott: «una cosa simile alla fine del pago sul menu qr, per avere l'info direttamente dal cliente») ═══
