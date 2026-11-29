@@ -500,6 +500,15 @@ button{font-family:inherit}
 .xpr .envG.xgo.waspento{background:var(--ok);color:var(--ok-txt);border:0}   /* v0.9.31: niente tratteggio velato */
 .xwa input{background:var(--sup)!important}
 .xpr .envG.xgo{animation:xgoPulse 2.4s ease-out infinite}
+/* v0.10.95 (Alberto 29-nov 17:0x: «il bordino verde chiaro che appare nel pay express … un altro colore che lo faccia ben visibile e cliccabile»):
+   il bottone del pago prende il RAME (--acc), il colore di casa per «denaro e azione, tocca qui» (PATTERN_SEMANTICA_DEL_COLORE r.127); il verde resta
+   il «fatto». Testo scuro fisso: sul rame il bianco non regge il contrasto. Un'ombra sotto lo fa sembrare un bottone. Solo il bottone del pago:
+   gli altri .envG (Enviar pedido…) e il ramo WhatsApp (.waspento) restano verdi. */
+.xpr .envG.xgo{background:var(--acc);color:#1A0E06;box-shadow:0 3px 0 rgba(0,0,0,.35);animation-name:xgoPulseAcc}
+.xpr .envG.xgo span{opacity:.9}
+.xpr .envG.xgo:disabled{filter:saturate(.55)}
+.xpr .envG.xgo.waspento{box-shadow:none;animation-name:xgoPulse}
+@keyframes xgoPulseAcc{0%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,.6)}70%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 12px rgba(255,106,31,0)}100%{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 0 rgba(255,106,31,0)}}
 @keyframes xgoPulse{0%{box-shadow:0 0 0 0 rgba(139,158,79,.6)}70%{box-shadow:0 0 0 12px rgba(139,158,79,0)}100%{box-shadow:0 0 0 0 rgba(139,158,79,0)}}
 .xsec{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--sup);border:1.5px solid var(--ok);border-left:6px solid var(--ok);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--txt);text-align:left}   /* v0.9.33: evidente, non più grande */
 .xsec .xlk{flex:0 0 auto;font-size:18px}
@@ -653,7 +662,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.94</div>
+<div class="ver" id="ver">menu v0.10.95</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
