@@ -71,6 +71,7 @@ button{font-family:inherit}
 .spm{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;margin-right:4px}
 .spm span{font-size:12px;color:var(--suave)}
 .spm b{font-size:19px;font-weight:800;color:var(--txt)}
+.chi small.spsub{display:block;margin-top:3px;font-size:9.5px;font-weight:700;letter-spacing:.32em;color:var(--suave)}   /* v0.10.99: «BACKSTAGE» */
 .z3{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 /* v0.9.9 (Alberto in prova: «la barra di scroll a destra deve sparire»): si scorre col dito, la barra non serve. Vale per ogni pannello che scorre. */
 .z3,.det,.pal-dj,.ped{scrollbar-width:none}
@@ -556,6 +557,9 @@ button{font-family:inherit}
 .pgx .rqq button,.pgx .rstp .rdiv{background:#EFE5D2;border:1.5px solid #CDBFA8;border-radius:5px;padding:4px 8px;text-decoration:none;color:#2A2118;font-size:12px}
 .pgx .rprop button{background:#FFFDF7}
 .pgx .rprop button.on{background:#2A2118}
+/* v0.10.99 (mockup 25-nov, colonna ①: la propina scelta è ORO): dentro il box scuro del Pago Express la scelta scura #2A2118 spariva nel fondo e
+   sembrava spenta. Solo dentro .xpr (stessa specificità di .pgx, viene dopo e vince); la propina del foglio di carta resta com'era. */
+.xpr .rprop button.on{background:var(--oro);border-color:var(--oro);color:#1A0E06}
 .pgx .rstp button:not(.rdiv){background:#FFFDF7}
 .pgx .rstp button:disabled{opacity:1;color:#CDBFA8;border-color:#CDBFA8}
 .pgx .xwak button{background:var(--sup);border:1.5px solid var(--linea2);border-radius:6px;padding:3px 8px;text-decoration:none}
@@ -670,7 +674,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.98</div>
+<div class="ver" id="ver">menu v0.10.99</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -694,6 +698,15 @@ const LLAVE_SALA = (() => { if (!PAGAR || !MESA) return null; const h = new URLS
    la mesa) la pagina è SOLO il foglio «Tu cuenta», a tutta pagina: niente carta dietro, niente ✕, niente «Volver al menú» né «Pedir la cuenta»
    (il garzón è lì). Stesso foglio e stesse regole del QR del tavolo: si verifica un pezzo di codice solo. */
 const SOLO_PAGO = PAGAR && !!MESA;
+/* v0.10.99 (mockup 25-nov «te atiende Wilbert · Mesa 24», 🎛 17:32 ①): il nome del garzón NON arriva oggi né col QR (sala_nueva r.3681 mette solo
+   cid e cl) né col conto (`/cuentaConto` del bordo, r.17618, non lo porta). La sala lo conosce quando chiede la llave (`llaveSala {…, nombre}`):
+   se lo aggiunge al # del QR come `&n=<nombre>` (🛎), qui si legge. Solo il primo nome, solo lettere: il # non va al server e si toglie dalla barra. */
+const NOMBRE_SALA = (() => { if (!SOLO_PAGO) return ''; try { const n = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('n') || '';
+  const p = n.trim().split(/\s+/)[0] || ''; return /^[\p{L}][\p{L}'-]{0,24}$/u.test(p) ? p : ''; } catch (e) { return ''; } })();
+/* v0.10.99 · ③ il sottotitolo del marchio («BKS · BACKSTAGE» del mockup). TAMPONE dichiarato: la config del locale non ha un campo per il
+   sottotitolo, quindi per BKS lo scrivo qui. Lo uccide la chiave `brand_sub` in menu_config (la legge già la riga sotto, e vince); la data è
+   quella in cui 🚚/⚙️ la scrivono per BKS — chiesta in bacheca il 29-nov. Un altro locale senza `brand_sub` non ha sottotitolo. */
+const BRAND_SUB = () => String((S.cfg && S.cfg.brand_sub) || (LOCAL === 'BKS' ? 'BACKSTAGE' : '')).trim();
 if (PAGAR && location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* la barra resta com'è: la llave resta comunque solo in memoria */ } }
 const PAY = 'https://pinsita-pay.alberto-agostini.workers.dev';
 /* ═══ PINSA (Alberto 29-ott) · I TRE CANALI DELLO STESSO LOCAL: il canale lo dice il QR, non la config ═══
@@ -1289,9 +1302,10 @@ function z1() {
   const brand = (S.cfg && S.cfg.brand_name) || LOCAL;
   /* v0.10.98 · dal QR del garzón la testa è quella del mockup del 25-nov, non quella del menu: a sinistra il marchio, a destra chi ti serve e la
      mesa in grande. Niente chip della mesa, niente 🔍, DJ, 🧾. Resta solo il 🌐, piccolo: il cliente straniero deve poter leggere il conto. */
-  if (SOLO_PAGO) return '<div class="chi spg"><b class="mrc">' + esc(brand) + '</b></div>' +
-    '<div class="spm">' + (S.atiende ? '<span>' + T('te atiende') + ' ' + esc(S.atiende) + '</span>' : '') + '<b>' + T('Mesa') + ' ' + esc(mesaConto()) + '</b></div>' +
-    '<button class="glb" data-a="lingueApri" aria-label="Idioma">🌐</button>';
+  if (SOLO_PAGO) { const at = NOMBRE_SALA || S.atiende, sub = BRAND_SUB();
+    return '<div class="chi spg"><b class="mrc">' + esc(brand) + '</b>' + (sub ? '<small class="spsub">' + esc(sub) + '</small>' : '') + '</div>' +
+    '<div class="spm">' + (at ? '<span>' + T('te atiende') + ' ' + esc(at) + '</span>' : '') + '<b>' + T('Mesa') + ' ' + esc(mesaConto()) + '</b></div>' +
+    '<button class="glb" data-a="lingueApri" aria-label="Idioma">🌐</button>'; }
   const sotto = CANAL ? esc(POSTO()) : (cartelStriscia() || 'Para pedir, escanea el QR de tu mesa');   // v0.10.80: dopo il cartello, la sua riga «Ahora: …»
   // la casetta compare FUORI dall'inizio (mockup 21-ott: «come ritorno all'inizio?»); all'inizio non serve
   const casa = inPalco() || SOLO_PAGO ? '' : '<button class="casa" data-a="inicio" aria-label="Inicio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>';
@@ -2026,7 +2040,7 @@ const ccEta = (ts) => { const s = Math.max(0, Math.round((Date.now() - (Number(t
 const propSug10 = (c) => Math.round((Number(c) || 0) * 0.1);   // v0.10.38: la stessa regola della sala nueva (propSug) e della carta
 function cuentaMesaHTML() {
   const m = S.cuentaMesa, X = SOLO_PAGO ? '' : '<button class="pedx" data-a="cuentaChiudi">✕</button>';
-  const gz = S.atiende ? esc(S.atiende) : esc(T('tu garzón'));   // v0.10.68: «díselo a Wilbert», se il bordo ha detto chi serve la mesa · v0.10.75: il ripiego tradotto
+  const gz = (NOMBRE_SALA || S.atiende) ? esc(NOMBRE_SALA || S.atiende) : esc(T('tu garzón'));   // v0.10.99: anche il nome che porta il QR della sala   // v0.10.68: «díselo a Wilbert», se il bordo ha detto chi serve la mesa · v0.10.75: il ripiego tradotto
   const box = (tit, txt, rosso) => '<div class="msg"' + (rosso ? ' style="color:var(--rosso,#c0392b)"' : '') + '><b>' + tit + '</b>' + txt + '</div>';
   /* v0.10.67 (🎛 «OGGI OGNI CASO IN CUI IL CONTO NON SI LEGGE», 25-nov): il QR di pago del garzón (`&pagar=1`) che non riesce a leggere un
      conto da pagare non cade più sulla carta in silenzio: lo dice. Nessun importo, nessun bottone di pago. v0.10.68: le frasi del mockup ③. */
