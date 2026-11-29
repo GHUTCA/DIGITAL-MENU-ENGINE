@@ -514,6 +514,11 @@ button{font-family:inherit}
 .xmesa{display:flex;flex-direction:column;align-items:center;line-height:1;margin:6px 0 10px;color:var(--txt)}   /* v0.10.97: la mesa pagata, da lontano */
 .xmesa small{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
 .xmesa b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.xcor{margin-top:10px;text-align:left}   /* v0.10.101 · B: la mail della boleta (mockup 25-nov) */
+.xcor label{display:block;font-size:14px;font-weight:800;color:var(--txt);margin-bottom:6px}
+.xcor input{width:100%}
+.xcor small{display:block;margin-top:5px;font-size:12px;color:var(--suave);line-height:1.3}
+.xcor small.err{color:var(--male);font-weight:700}
 .envG .xsub{font-size:10.5px;font-weight:600;opacity:.85}   /* v0.10.96: «(tarjetas pronto)», più piccola della cosa attiva */
 .xpr .envG.xgo:disabled{filter:saturate(.55)}
 .xpr .envG.xgo.waspento{box-shadow:none;animation-name:xgoPulse}
@@ -797,6 +802,12 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Pronto: tarjetas', { en: 'Cards: coming soon', pt: 'Em breve: cartões', it: 'Presto: carte', zh: '即将支持：银行卡', ko: '카드 결제: 곧 지원', de: 'Bald: Karten', fr: 'Bientôt : cartes', ja: 'カード：近日対応' }],
   // v0.10.96 (Alberto 29-nov 17:1x: «Transferencia · Pronto: tarjetas" si legge nei due modi»): la cosa attiva in grande, la futura fra parentesi
   ['Habilitado: Transferencia bancaria', { en: 'Available: bank transfer', pt: 'Disponível: transferência bancária', it: 'Attivo: bonifico bancario', zh: '可用：银行转账', ko: '이용 가능: 계좌이체', de: 'Verfügbar: Banküberweisung', fr: 'Disponible : virement bancaire', ja: '利用可能：銀行振込' }],
+  // v0.10.101 · B: la mail della boleta dal Pago Express
+  ['¿A qué correo te mandamos la boleta?', { en: 'Which email should we send the receipt to?', pt: 'Para qual e-mail enviamos o recibo?', it: 'A quale email ti mandiamo lo scontrino?', zh: '收据发送到哪个邮箱？', ko: '영수증을 받을 이메일은?', de: 'An welche E-Mail schicken wir den Beleg?', fr: 'À quel e-mail envoyons-nous le reçu ?', ja: '領収書の送信先メールは？' }],
+  ['Opcional: si lo dejas vacío, pagas igual.', { en: 'Optional: leave it empty and you can still pay.', pt: 'Opcional: se deixar vazio, você paga igual.', it: 'Facoltativo: se lo lasci vuoto, paghi lo stesso.', zh: '可选：留空也可以付款。', ko: '선택 사항: 비워 두어도 결제할 수 있어요.', de: 'Optional: auch leer kannst du bezahlen.', fr: 'Facultatif : même vide, tu peux payer.', ja: '任意：空欄でもお支払いできます。' }],
+  ['Revisa el correo: así no podemos mandarte la boleta.', { en: 'Check the email: we can’t send the receipt to it as written.', pt: 'Confira o e-mail: assim não conseguimos enviar o recibo.', it: 'Controlla l’email: così non possiamo mandarti lo scontrino.', zh: '请检查邮箱：这样无法发送收据。', ko: '이메일을 확인해 주세요: 이대로는 영수증을 보낼 수 없어요.', de: 'Prüfe die E-Mail: so können wir den Beleg nicht senden.', fr: 'Vérifie l’e-mail : on ne peut pas envoyer le reçu ainsi.', ja: 'メールを確認してください：このままでは領収書を送れません。' }],
+  ['Tu boleta va a {c}', { en: 'Your receipt goes to {c}', pt: 'Seu recibo vai para {c}', it: 'Lo scontrino va a {c}', zh: '收据将发送至 {c}', ko: '영수증은 {c}(으)로 보내요', de: 'Dein Beleg geht an {c}', fr: 'Ton reçu part à {c}', ja: '領収書の送信先：{c}' }],
+  ['Si no llega en unos minutos, pídela a tu garzón.', { en: 'If it doesn’t arrive in a few minutes, ask your waiter.', pt: 'Se não chegar em alguns minutos, peça ao garçom.', it: 'Se non arriva in pochi minuti, chiedilo al cameriere.', zh: '几分钟内未收到，请向服务员索取。', ko: '몇 분 안에 오지 않으면 직원에게 요청해 주세요.', de: 'Kommt er nicht in ein paar Minuten, frag deine Bedienung.', fr: 'S’il n’arrive pas d’ici quelques minutes, demande à ton serveur.', ja: '数分で届かない場合はスタッフにお申し付けください。' }],
   ['te atiende', { en: 'your waiter is', pt: 'quem te atende é', it: 'ti serve', zh: '为你服务的是', ko: '담당 직원', de: 'dich bedient', fr: 'ton serveur :', ja: '担当' }],   // v0.10.100 · 🟡 di 🍳 su 8af2363: era senza traduzione
   ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }]]
   .forEach(([k, v]) => Object.keys(v).forEach((l) => { if (TR[l]) TR[l][k] = v[l]; }));
@@ -2131,9 +2142,19 @@ async function pxLeve() {
     S.mddCardOn = levaHa(f.mdd_card_on);
     S.cartelOn = levaHa(f.cartel_entrada_on);
     S.qr2x1EsperaOn = levaHa(f.qr_2x1_espera_on); S.extrasSoltarOn = levaHa(f.s2x1_extras_soltar_on);   // v0.10.82 · D-593 / D-592
-  } catch (e) { S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
+    S.correoOn = levaHa(f.px_correo_on);   // v0.10.101 · B (Alberto 29-nov): la casella della mail della boleta, leva del bordo che nasce spenta
+  } catch (e) { S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
+/* ═══ v0.10.101 · B · LA BOLETA PER MAIL DAL PAGO EXPRESS (🎛 17:36 «DECISO DA ALBERTO: A STASERA, B»; contratto ⚙️ 17:39 «IL CONTRATTO DEL CAMPO MAIL») ═══
+   Una casella OPZIONALE prima del bottone, solo con la leva `px_correo_on` del bordo accesa per il locale (nasce spenta: a leva spenta la pagina è la
+   v0.10.100 byte per byte nel disegno). La mail va SOLO nel corpo verso pay come `cliente_correo`: mai in localStorage, mai nei log. Per il ritorno da
+   Fintoc si ricorda in sessionStorage SOLO la forma mascherata («ana•••@gmail.com»), e solo se pay ha risposto `correo: "ok"`.
+   Validazione = `boletaCorreoValido` del bordo (boleta.js r.73), identica: si controlla PRIMA del tocco, così il cliente corregge subito.
+   Una mail scartata da pay NON ferma il pago (⚙️): si paga e la boleta si stampa in barra come oggi. */
+const correoValido = (s) => { const t = String(s == null ? '' : s).trim(); return t.length <= 254 && /^[^\s@,;]+@[^\s@,;]+\.[A-Za-z]{2,}$/.test(t); };
+const correoMasc = (s) => { const t = String(s || '').trim(), i = t.indexOf('@'); if (i < 1) return ''; return t.slice(0, Math.min(3, i)) + '•••' + t.slice(i); };
+const pxCorreo = () => String((S.px && S.px.correo) || '').trim();
 /* v0.10.96 · il sottotitolo dei bottoni del Pago Express: ciò che c'è oggi in chiaro, le carte fra parentesi e più piccole (Alberto 29-nov) */
 const pxSub = () => T('Habilitado: Transferencia bancaria') + ' <small class="xsub">' + T('(tarjetas pronto)') + '</small>';
 /* v0.10.64 (🎛 «IL QR DELLA 999 MOSTRA IL CONTO DELLA 998», 25-nov): il Pago Express si offre SOLO su un conto letto adesso. Con «actualizando…»
@@ -2161,7 +2182,9 @@ function pxHTML(m) {
     const mesaPag = ok ? String((m && m.mesa) || mesaConto() || '').trim() : '';
     return (ok ? '<div style="text-align:center;margin:10px 0 4px"><span class="stamp">' + T('PAGADO') + '</span></div>' +
       (mesaPag ? '<div class="xmesa"><small>' + T('Mesa') + '</small><b>' + esc(mesaPag) + '</b></div>' : '') : '') + '<div class="okv">' + (ok ? '🎉 ' + T('¡Pagado!') + '<span>' + clp(px.ritorno.monto) + ' · Fintoc</span>'
-      : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>';
+      : '⏳ ' + T('Confirmando el pago…') + '<span>' + T('si completaste el pago, tu mesero lo verá en su pantalla en unos segundos') + '</span>') + '</div>' +
+      // v0.10.101 · B: dove va la boleta, mascherato, solo se pay aveva accettato la mail (`correo: "ok"`)
+      (px.ritorno.correo ? '<div class="okv">📧 ' + esc(Tf('Tu boleta va a {c}', { c: px.ritorno.correo })) + '<span>' + T('Si no llega en unos minutos, pídela a tu garzón.') + '</span></div>' : '');
   }
   const msg = px.msg ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(T(px.msg)) + '</div>' : '';
   /* v0.10.73 · il freno: il conto di un'altra mesa si mostra, non si paga qui (solo se il Pago Express ci sarebbe stato) */
@@ -2179,6 +2202,10 @@ function pxHTML(m) {
       '<div class="rcv-f">' + esc(T('Arriba está la propina sugerida (10%). La propina es voluntaria.')) + '</div>' : '') +
     // v0.10.66 (🎛 su «LA 🟡 O1 È CURATA»): il totale è cambiato durante la rilettura ⇒ una riga SOPRA il bottone, con l'importo nuovo
     (px.cambio ? '<div class="avvs" style="text-align:center;margin:8px 0">' + esc(Tf('El total cambió a {t}. Toca de nuevo para pagar.', { t: clp(tot) })) + '</div>' : '') +
+    // v0.10.101 · B: la casella della mail (mockup 25-nov colonna ①), solo a leva accesa
+    (S.correoOn ? '<div class="xcor"><label for="pxCor">' + T('¿A qué correo te mandamos la boleta?') + '</label>' +
+      '<div class="ckf"><input id="pxCor" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com" value="' + esc(pxCorreo()) + '" data-a="pxCorreo"' + (vola ? ' disabled' : '') + '></div>' +
+      '<small id="pxCorNota"' + (px.corErr ? ' class="err"' : '') + '>' + (px.corErr ? T('Revisa el correo: así no podemos mandarte la boleta.') : T('Opcional: si lo dejas vacío, pagas igual.')) + '</small></div>' : '') +
     '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : pxSub()) + '</span></button>' +
     msg + fiduciaHTML() + '</div>';
 }
@@ -2200,6 +2227,10 @@ async function pxPaga() {
   }
   const k = ccChiave(), m = S.cuentaMesa;
   if (!k || !pxPuo(m) || S.px.stato === 'abriendo') return;
+  // v0.10.101 · B: una mail scritta male si corregge PRIMA di pagare (vuota va bene: si paga senza)
+  const cor = S.correoOn ? pxCorreo() : '';
+  if (cor && !correoValido(cor)) { S.px.corErr = true; pinta(); const i = document.getElementById('pxCor'); if (i) i.focus(); return; }
+  S.px.corErr = false;
   if (!S.px.uid) S.px.uid = 'pe-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   S.px.stato = 'abriendo'; S.px.msg = ''; pinta();
   let j = null, st = 0;
@@ -2207,13 +2238,16 @@ async function pxPaga() {
     const ctrl = new AbortController(), tid = setTimeout(() => ctrl.abort(), 15000), tT = performance.now();   // v0.10.104 · ?tempi=1
     try {
       const r = await fetch(PAY + '/checkout-conto', { method: 'POST', cache: 'no-store', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ l: LOCAL, conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: mesaConto(), propina_pct: pxPct(), uid_pago: S.px.uid }) });
+        body: JSON.stringify(Object.assign({ l: LOCAL, conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: mesaConto(), propina_pct: pxPct(), uid_pago: S.px.uid },
+          cor ? { cliente_correo: cor } : {})) });   // v0.10.101 · B: il campo c'è solo con una mail valida e la leva accesa
       st = r.status; j = await r.json().catch(() => null);
     } catch (e) { j = null; st = 0; } finally { clearTimeout(tid); }
     tempo('/checkout-conto' + (st ? ' ' + st : ' ✗') + (i ? ' (intento ' + (i + 1) + ')' : ''), performance.now() - tT, j && j.t_ms);   // v0.10.104
     const ses = j && j.ok === true ? (j.ya || j) : null;
     if (ses && typeof ses.redirect_url === 'string' && /^https:\/\//.test(ses.redirect_url)) {
-      try { sessionStorage.setItem(PX_K(), JSON.stringify({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() })); } catch (e) { /* il ritorno dirà solo «confirmando» */ }
+      // v0.10.101 · B: della mail si ricorda solo la forma mascherata, e solo se pay l'ha accettata (`correo: "ok"`, contratto ⚙️)
+      const corM = cor && ((j && j.correo) === 'ok' || (ses && ses.correo) === 'ok') ? correoMasc(cor) : '';
+      try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {}))); } catch (e) { /* il ritorno dirà solo «confirmando» */ }
       if (TEMPI) { try { sessionStorage.setItem(TEMPI_K + '_via', String(Date.now())); } catch (e) { /* niente */ } }   // v0.10.104: l'istante del salto a Fintoc
       location.href = ses.redirect_url; return;
     }
@@ -3026,6 +3060,10 @@ document.getElementById('app').addEventListener('input', (ev) => {
     const ok = waOk(S.payWa), bt = document.querySelector('[data-xgo]');
     if (bt && bt.dataset.a !== 'nada') bt.dataset.a = ok ? 'pagoExpress' : 'waFalta';
     const bp = document.querySelector('[data-xpos]'); if (bp && bp.dataset.a !== 'nada') bp.dataset.a = ok ? 'pagoPos' : 'waFalta';
+    return; }
+  if (ev.target.dataset.a === 'pxCorreo') {   // v0.10.101 · B: la mail resta in memoria della pagina; niente ridisegno mentre si scrive (il fuoco resta)
+    S.px = S.px || {}; S.px.correo = String(ev.target.value || '').slice(0, 254);
+    if (S.px.corErr && (!pxCorreo() || correoValido(pxCorreo()))) { S.px.corErr = false; const n = document.getElementById('pxCorNota'); if (n) { n.className = ''; n.textContent = T('Opcional: si lo dejas vacío, pagas igual.'); } }
     return; }
   if (ev.target.dataset.a === 'pagoPropCampo') {   // v0.9.25 · la propina «Otro» della cuenta
     S.pagoPropOtro = Math.min(parseInt(String(ev.target.value || '').replace(/\D/g, ''), 10) || 0, 9999999);
