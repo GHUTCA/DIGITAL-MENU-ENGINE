@@ -3569,8 +3569,10 @@ async function listaLeve() {
      POST BORDO/socioLlave/<L>  { mesa, member, tj, dispositivo_id (QUELLO DEL MENU) }   il token solo nel body
        ⇒ { ok:true, borde:true, mesa, conto_id, conto_llave }   ⇒ la llave si salva come dopo la conferma del garzón (cuentaGuardar), e si ordina normale
        ⇒ { ok:false, definitivo:true, error }  (ruta_apagada · tj_invalido · tj_usado · no_vinculado · member_distinto · mesa_libre · sin_prueba_mesa)
-          ⇒ niente: il socio ordina come tutti, con la conferma del garzón. Anche un 404, un 5xx o la rete morta: niente, e il token si butta (un uso solo).
-   Una chiamata sola per caricamento; senza TJ non parte. Una llave che il telefono ha già per questa mesa non si sovrascrive. */
+          ⇒ niente: il socio ordina come tutti, con la conferma del garzón. Anche un 404, un 5xx o la rete morta: niente, e il token si butta.
+       ⇒ { ok:false, reintenta:true }  (pg_no_responde · sin_clave; bordo `0e3bb1a`: «un no non brucia il token») ⇒ si riprova dopo 4 s, al massimo 2 volte
+          in più, dentro i 60 s del token. Poi niente.
+   Senza TJ non parte. Una llave che il telefono ha già per questa mesa non si sovrascrive. */
 let TJ_USATO = false;
 function llaveDiQuestaMesa() { const k = cuentaLeer(); return !!(k && k.llave && (!k.mesa || String(k.mesa) === String(MESA))); }
 async function socioLlave() {
@@ -3578,12 +3580,17 @@ async function socioLlave() {
   TJ_USATO = true; const tj = TJ;
   if (llaveDiQuestaMesa()) return;
   let r = null;
-  try { const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch(BORDO + '/socioLlave/' + encodeURIComponent(LOCAL), { method: 'POST', cache: 'no-store', signal: ctrl.signal,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Borde-Token': TOKEN_LETTURA },
-      body: JSON.stringify({ mesa: MESA, member: MEMBER_ID, tj, dispositivo_id: dispositivo() }) });
-    clearTimeout(tid); r = await res.json().catch(() => null);
-  } catch (e) { r = null; }
+  for (let giro = 0; giro < 3; giro++) {
+    if (giro) await new Promise((ok) => setTimeout(ok, 4000));
+    r = null;
+    try { const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch(BORDO + '/socioLlave/' + encodeURIComponent(LOCAL), { method: 'POST', cache: 'no-store', signal: ctrl.signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Borde-Token': TOKEN_LETTURA },
+        body: JSON.stringify({ mesa: MESA, member: MEMBER_ID, tj, dispositivo_id: dispositivo() }) });
+      clearTimeout(tid); r = await res.json().catch(() => null);
+    } catch (e) { r = null; }
+    if (!(r && r.ok === false && r.reintenta === true)) break;   // solo il «riprova» del bordo si riprova: tutto il resto è definitivo
+  }
   if (r && r.ok === true && r.conto_id && r.conto_llave && String(r.mesa) === String(MESA)) {
     cuentaGuardar(r.conto_id, r.conto_llave); ccLeggi().then(() => { if (!scrivendo()) pinta(); });
   }
