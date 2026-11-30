@@ -681,7 +681,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.104</div>
+<div class="ver" id="ver">menu v0.10.105</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1335,7 +1335,8 @@ function z1() {
   /* v0.10.16 (Alberto: «header troppo grande»): il saluto e l'uscita del member sono UNA pillola sulla riga della mesa, non due righe in più */
   const ati = (S.member ? '<span class="msal mhola">' + (S.member.nombre ? T('Hola') + ' <strong>' + esc(String(S.member.nombre).split(' ')[0]) + '</strong>' : 'Member') + '</span>'
       /* v0.10.66 · 🎟 D-567: chi non è della Lista vede «★ Únete a La Lista», SOLO a rotta accesa per il locale (`miembro_registro_on`, ⚙️) e solo al tavolo */
-      : (S.registroOn && MESA && !MEMBER_ID ? '<a class="msal" style="text-decoration:none" href="' + esc(UNETE_URL()) + '">★ ' + esc(T('Únete a La Lista')) + '</a>' : ''))   /* v0.10.16 (Alberto 12-nov: «il telefono di un member si ricorda sempre; disattivarsi sì, ma dentro al menu del member, non lì»): un saluto, non un'uscita. L'uscita/riattivazione vivrà in «Tu espacio Member» (passo dopo); memberSalir() resta, senza bottone */ + (CANAL === '' || !MESA || !S.atiende ? '' : '<em class="ati">' + T('te atiende') + ' <b>' + esc(S.atiende) + '</b></em>');
+      : (S.registroOn && MESA && !MEMBER_ID ? '<a class="msal" style="text-decoration:none" href="' + esc(UNETE_URL()) + '">★ ' + esc(T('Únete a La Lista')) + '</a>' : '') +
+        (S.tarjetaOn && MESA && !MEMBER_ID ? '<a class="msal" style="text-decoration:none" href="' + esc(TARJETA_URL()) + '">' + esc(T('Soy de La Lista')) + '</a>' : ''))   /* v0.10.16 (Alberto 12-nov: «il telefono di un member si ricorda sempre; disattivarsi sì, ma dentro al menu del member, non lì»): un saluto, non un'uscita. L'uscita/riattivazione vivrà in «Tu espacio Member» (passo dopo); memberSalir() resta, senza bottone */ + (CANAL === '' || !MESA || !S.atiende ? '' : '<em class="ati">' + T('te atiende') + ' <b>' + esc(S.atiende) + '</b></em>');
   return casa + '<div class="chi"><b class="mrc">' + esc(brand) + '</b><span' + (CANAL ? ' class="pst"' : '') + '>' + sotto + '</span>' + ati + '</div>' +
     ((S.busca !== null && S.busca !== undefined) || SOLO_PAGO ? '' : '<button class="bsc" data-a="abreBusca" aria-label="' + esc(T('Buscar')) + '" title="' + esc(T('Buscar')) + '">🔍</button>') +   // v0.10.15: fuori dalla riga in basso
     '<button class="glb" data-a="lingueApri" aria-label="Idioma">🌐</button>' +
@@ -3522,6 +3523,13 @@ function opinionApri(dove, uuid) {
 const MEMBER_ID = (() => { const okId = (x) => /^[A-Za-z0-9_-]{2,30}$/.test(x || '');
   const q = qs.get('member'); const k = 'menu_member_' + (LOCAL || 'X');
   try { if (okId(q)) { localStorage.setItem(k, q); return q; } const m = localStorage.getItem(k); return okId(m) ? m : ''; } catch (e) { return okId(q) ? q : ''; } })();
+/* v0.10.105 · Ⓑ il token del ritorno dalla tarjeta (🎟 #16 ②): `#tj=L1.<id>.<t>.<firma>` si legge UNA volta all'avvio e si toglie SUBITO dalla barra
+   (un link girato o uno screenshot non lo portano). Vive solo in memoria della pagina: mai in localStorage, mai nei log. Vale solo se l'id è quello del
+   member. ⚠️ NON si manda ancora al bordo: la forma (rotta · campo · risposta col token scaduto/usato) la scrive ⚙️ — bacheca «Ⓑ ASPETTA LA FORMA DI ⚙️». */
+const TJ = (() => { let h = ''; try { h = location.hash || ''; } catch (e) { return ''; }
+  const m = /(?:^#|&)tj=(L1\.([A-Za-z0-9_-]{2,30})\.(\d{9,13})\.([A-Za-z0-9_-]{16,128}))(?:&|$)/.exec(h);
+  if (/(?:^#|&)tj=/.test(h)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* niente */ } }
+  return m && m[2] === MEMBER_ID ? m[1] : ''; })();
 function memberRivela() {
   if (!S.member || !PROD_SM.length || !S.prod) return false;
   const yo = [S.member.id, S.member.familia].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
@@ -3544,9 +3552,15 @@ function memberSalir() {
 /* v0.10.66 · 🎟 D-567 · la porta della Lista: `unete.html` vive su sistema.pinsita.cl (penna di 🎟), il QR la apre con un link (📖 «IL LINK VA BENE»),
    passando la mesa perché la carta torni al tavolo. La leva la legge UNA volta all'avvio da /salud (`miembro_registro_on`, ⚙️ «LA LEVA DELLA ROTTA REGISTRO»). */
 const UNETE_URL = () => 'https://sistema.pinsita.cl/unete.html?loc=' + encodeURIComponent(String(LOCAL || '').toLowerCase()) + (MESA ? '&mesa=' + encodeURIComponent(MESA) : '');
+/* v0.10.105 · 🎟 #16 ② «IL RITORNO FIRMATO» (bacheca 30-nov 14:26, ramo 🎟 `lista-tarjeta-torna-menu` @ 6ca277b): il socio che non ha il member in QUESTO
+   telefono apre la sua tarjeta su sistema.pinsita.cl; se lì il telefono è legato, la tarjeta torna subito qui con `&member=<id>` (lo raccoglie MEMBER_ID)
+   e `#tj=L1.<id>.<t>.<firma>` (lo raccoglie TJ). Testo «Soy de La Lista» PROVVISORIO: lo decide Alberto. Non automatico col member: chi ce l'ha non serve.
+   Leva del bordo `tarjeta_menu_on` (nome proposto da 📖, nasce assente ⇒ il bottone non c'è: la pagina è la v0.10.104). */
+const TARJETA_URL = () => 'https://sistema.pinsita.cl/mi_tarjeta.html?loc=' + encodeURIComponent(String(LOCAL || '').toLowerCase()) + '&torna=menu' + (MESA ? '&mesa=' + encodeURIComponent(MESA) : '');
 async function listaLeve() {
-  try { const r = await fetch(BORDO + '/salud', { cache: 'no-store' }); const j = await r.json(); S.registroOn = levaHa(((j && j.flags) || {}).miembro_registro_on); }
-  catch (e) { S.registroOn = false; }   // il bordo non risponde: il bottone non c'è, come oggi
+  try { const r = await fetch(BORDO + '/salud', { cache: 'no-store' }); const j = await r.json(); const f = (j && j.flags) || {};
+    S.registroOn = levaHa(f.miembro_registro_on); S.tarjetaOn = levaHa(f.tarjeta_menu_on); }
+  catch (e) { S.registroOn = false; S.tarjetaOn = false; }   // il bordo non risponde: i bottoni non ci sono, come oggi
 }
 /* il member dal bordo: un esito ({ok:true,…} o {ok:false,error:'no_encontrado'}) oppure null = «non so» (rotta spenta, bordo muto, 5xx, rate): resta l'ottimista */
 async function memberDalBordo() {
@@ -3590,7 +3604,7 @@ async function memberCarica() {
     /* SALA DEMO (Alberto 2-nov: «la demo serve a provare tutto»): SOLO in questa copia, SOLO sulla mesa 998 di prova, invio e voce
        del cliente accesi senza toccare la config del locale. Le altre mesas restano a guardare. Il menu.html vivo non ha questa riga. */
     S.prod = prodotti(await rk.text()); memberRivela(); memberCarica();
-    if (!MEMBER_ID && MESA) listaLeve().then(() => { if (S.registroOn && !scrivendo()) pinta(); });   // v0.10.66: «Únete» solo a chi non è della Lista
+    if (!MEMBER_ID && MESA) listaLeve().then(() => { if ((S.registroOn || S.tarjetaOn) && !scrivendo()) pinta(); });   // v0.10.66: «Únete» solo a chi non è della Lista · v0.10.105: e «Soy de La Lista»
     FF = ff || {}; S.prod.forEach((p) => { if (ff[p.id]) { p.img = ff[p.id].img; p.fy = ff[p.id].fy; } });
     await leggiTick();
     if (S.cfg.brand_name) document.title = S.cfg.brand_name;
