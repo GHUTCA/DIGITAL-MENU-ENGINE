@@ -3525,7 +3525,7 @@ const MEMBER_ID = (() => { const okId = (x) => /^[A-Za-z0-9_-]{2,30}$/.test(x ||
   try { if (okId(q)) { localStorage.setItem(k, q); return q; } const m = localStorage.getItem(k); return okId(m) ? m : ''; } catch (e) { return okId(q) ? q : ''; } })();
 /* v0.10.105 · Ⓑ il token del ritorno dalla tarjeta (🎟 #16 ②): `#tj=L1.<id>.<t>.<firma>` si legge UNA volta all'avvio e si toglie SUBITO dalla barra
    (un link girato o uno screenshot non lo portano). Vive solo in memoria della pagina: mai in localStorage, mai nei log. Vale solo se l'id è quello del
-   member. ⚠️ NON si manda ancora al bordo: la forma (rotta · campo · risposta col token scaduto/usato) la scrive ⚙️ — bacheca «Ⓑ ASPETTA LA FORMA DI ⚙️». */
+   member. Si scambia SUBITO (vale ±60 s, un uso solo) con la llave del conto: socioLlave() qui sotto. */
 const TJ = (() => { let h = ''; try { h = location.hash || ''; } catch (e) { return ''; }
   const m = /(?:^#|&)tj=(L1\.([A-Za-z0-9_-]{2,30})\.(\d{9,13})\.([A-Za-z0-9_-]{16,128}))(?:&|$)/.exec(h);
   if (/(?:^#|&)tj=/.test(h)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* niente */ } }
@@ -3555,12 +3555,34 @@ const UNETE_URL = () => 'https://sistema.pinsita.cl/unete.html?loc=' + encodeURI
 /* v0.10.105 · 🎟 #16 ② «IL RITORNO FIRMATO» (bacheca 30-nov 14:26, ramo 🎟 `lista-tarjeta-torna-menu` @ 6ca277b): il socio che non ha il member in QUESTO
    telefono apre la sua tarjeta su sistema.pinsita.cl; se lì il telefono è legato, la tarjeta torna subito qui con `&member=<id>` (lo raccoglie MEMBER_ID)
    e `#tj=L1.<id>.<t>.<firma>` (lo raccoglie TJ). Testo «Soy de La Lista» PROVVISORIO: lo decide Alberto. Non automatico col member: chi ce l'ha non serve.
-   Leva del bordo `tarjeta_menu_on` (nome proposto da 📖, nasce assente ⇒ il bottone non c'è: la pagina è la v0.10.104). */
+   Leva del bordo `qr_socio_directo_on` (la stessa di /socioLlave, ⚙️ «LE DUE CORREZIONI DI 🎟 SONO GIUSTE»): spenta ⇒ il bottone non c'è, la pagina è la v0.10.104. */
 const TARJETA_URL = () => 'https://sistema.pinsita.cl/mi_tarjeta.html?loc=' + encodeURIComponent(String(LOCAL || '').toLowerCase()) + '&torna=menu' + (MESA ? '&mesa=' + encodeURIComponent(MESA) : '');
 async function listaLeve() {
   try { const r = await fetch(BORDO + '/salud', { cache: 'no-store' }); const j = await r.json(); const f = (j && j.flags) || {};
-    S.registroOn = levaHa(f.miembro_registro_on); S.tarjetaOn = levaHa(f.tarjeta_menu_on); }
+    S.registroOn = levaHa(f.miembro_registro_on); S.tarjetaOn = levaHa(f.qr_socio_directo_on); }
   catch (e) { S.registroOn = false; S.tarjetaOn = false; }   // il bordo non risponde: i bottoni non ci sono, come oggi
+}
+/* v0.10.105 · Ⓑ LO SCAMBIO (contratto ⚙️, bacheca «LE DUE CORREZIONI DI 🎟 SONO GIUSTE», 30-nov 14:27):
+     POST BORDO/socioLlave/<L>  { mesa, member, tj, dispositivo_id (QUELLO DEL MENU) }   il token solo nel body
+       ⇒ { ok:true, borde:true, mesa, conto_id, conto_llave }   ⇒ la llave si salva come dopo la conferma del garzón (cuentaGuardar), e si ordina normale
+       ⇒ { ok:false, definitivo:true, error }  (ruta_apagada · tj_invalido · tj_usado · no_vinculado · member_distinto · mesa_libre · sin_prueba_mesa)
+          ⇒ niente: il socio ordina come tutti, con la conferma del garzón. Anche un 404, un 5xx o la rete morta: niente, e il token si butta (un uso solo).
+   Una chiamata sola per caricamento; senza TJ non parte. Una llave che il telefono ha già per questa mesa non si sovrascrive. */
+let TJ_USATO = false;
+async function socioLlave() {
+  if (TJ_USATO || !TJ || !MESA || !MEMBER_ID) return;
+  TJ_USATO = true; const tj = TJ;
+  const k0 = cuentaLeer(); if (k0 && k0.llave && (!k0.mesa || String(k0.mesa) === String(MESA))) return;
+  let r = null;
+  try { const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch(BORDO + '/socioLlave/' + encodeURIComponent(LOCAL), { method: 'POST', cache: 'no-store', signal: ctrl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Borde-Token': TOKEN_LETTURA },
+      body: JSON.stringify({ mesa: MESA, member: MEMBER_ID, tj, dispositivo_id: dispositivo() }) });
+    clearTimeout(tid); r = await res.json().catch(() => null);
+  } catch (e) { r = null; }
+  if (r && r.ok === true && r.conto_id && r.conto_llave && String(r.mesa) === String(MESA)) {
+    cuentaGuardar(r.conto_id, r.conto_llave); ccLeggi().then(() => { if (!scrivendo()) pinta(); });
+  }
 }
 /* il member dal bordo: un esito ({ok:true,…} o {ok:false,error:'no_encontrado'}) oppure null = «non so» (rotta spenta, bordo muto, 5xx, rate): resta l'ottimista */
 async function memberDalBordo() {
@@ -3604,6 +3626,7 @@ async function memberCarica() {
     /* SALA DEMO (Alberto 2-nov: «la demo serve a provare tutto»): SOLO in questa copia, SOLO sulla mesa 998 di prova, invio e voce
        del cliente accesi senza toccare la config del locale. Le altre mesas restano a guardare. Il menu.html vivo non ha questa riga. */
     S.prod = prodotti(await rk.text()); memberRivela(); memberCarica();
+    socioLlave();   // v0.10.105 · Ⓑ: solo se la pagina è tornata dalla tarjeta con #tj= (altrimenti esce alla prima riga)
     if (!MEMBER_ID && MESA) listaLeve().then(() => { if ((S.registroOn || S.tarjetaOn) && !scrivendo()) pinta(); });   // v0.10.66: «Únete» solo a chi non è della Lista · v0.10.105: e «Soy de La Lista»
     FF = ff || {}; S.prod.forEach((p) => { if (ff[p.id]) { p.img = ff[p.id].img; p.fy = ff[p.id].fy; } });
     await leggiTick();
