@@ -193,7 +193,7 @@
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
-  <div id="ver">admin v1.3.9</div>
+  <div id="ver">admin v1.4.0</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -749,7 +749,9 @@ function propDettaglio(){
       '<div class="fld"><label>Texto · título</label><input id="pf_titulo" value="' + esc(tx.titulo || '') + '"' + dis(false) + '></div>' +
       '<div class="fld"><label>Texto · bajada</label><input id="pf_sub" value="' + esc(tx.sub || '') + '"' + dis(false) + '></div>' +
       '<div class="fld"><label>Imagen (enlace)</label><input id="pf_img" value="' + esc(md.poster || md.imagen || '') + '"' + dis(false) + '></div>' +
-      (md.poster || md.imagen ? '<img src="' + esc(md.poster || md.imagen) + '" alt="" style="max-width:100%;max-height:150px;border-radius:10px;object-fit:cover">' : '') +
+      (md.poster || md.imagen ? '<img id="pf_imgv" src="' + esc(md.poster || md.imagen) + '" alt="" style="max-width:100%;max-height:150px;border-radius:10px;object-fit:cover">' : '<img id="pf_imgv" alt="" hidden style="max-width:100%;max-height:150px;border-radius:10px;object-fit:cover">') +
+      (IMG_UP.on && ger && leva ? '<div class="fld"><input type="file" id="pf_file" accept="image/*" hidden><button class="pbt peq" data-pa="imgSel">Subir imagen</button>' +
+        '<span class="nota"> Se recorta al centro en 2:3 (' + IMG_W + '×' + IMG_H + ') y se guarda con «Guardar versión».</span><div id="pf_up"></div></div>' : '') +
       /* admin v1.3.0 (Alberto 18-nov: «il carosello e l admin che lo amministra si chiudono oggi»): il video e l ordine del carrusel */
       (['evento','escena'].includes(r.tipo) ? '<div class="fld"><label>Video (enlace, opcional · la imagen es su portada)</label><input id="pf_vid" value="' + esc(md.video || '') + '"' + dis(false) + '></div>' +
         '<div class="fld"><label>Orden en el carrusel (1 = primero)</label><input type="number" min="1" id="pf_orden" value="' + esc(r.orden == null ? '' : r.orden) + '" style="width:110px"' + dis(false) + '></div>' : '') +
@@ -842,7 +844,60 @@ function propLeggiForm(){
   return n;
 }
 /* relativo = comincia con una lettera/cifra e non contiene «//» (`//host/x.png` è un host, non un percorso: 🟡 di 💵 su 7b5a98f) */
-const IMG_OK = /^(https:\/\/menu\.pinsita\.cl\/[^\s"'<>]+|(?!.*\/\/)(\.\/)?[a-z0-9_\-][a-z0-9_\-/]*\.(jpe?g|png|webp|avif|gif))$/i;
+/* admin v1.4.0 · #9 «Subir imagen»: anche l'immagine servita dal bordo (`GET /img/<local>/<id>/<uid>.webp`, contratto ⚙️ «IL CONTRATTO DI 📖 LO PRENDO COSÌ») */
+const IMG_BORDE_RE = /^https:\/\/pinsita-borde\.alberto-agostini\.workers\.dev\/img\/[A-Za-z]{2,6}\/[\w.-]{1,80}\/[\w-]{8,64}\.webp$/;
+const IMG_OK = /^(https:\/\/menu\.pinsita\.cl\/[^\s"'<>]+|https:\/\/pinsita-borde\.alberto-agostini\.workers\.dev\/img\/[A-Za-z]{2,6}\/[\w.-]{1,80}\/[\w-]{8,64}\.webp|(?!.*\/\/)(\.\/)?[a-z0-9_\-][a-z0-9_\-/]*\.(jpe?g|png|webp|avif|gif))$/i;
+/* ═══ admin v1.4.0 · #9 «SUBIR IMAGEN» (Alberto 26-nov: «fare l'upload delle immagini, e non chiedere a MENU di farlo»; contratto 📖/⚙️ 26-nov 22:0x) ═══
+   La riduzione è nel VETRO: ritaglio al centro in 2:3, canvas 541×807, webp (qualità che scende finché sta sotto i 400 KB). Il bordo controlla tipo
+   (dai primi byte), peso, misure lette dal file, e il PIN. Il link che torna dal bordo riempie il campo: mai inventato qui. Si salva col «Guardar
+   versión» di sempre. Leva del bordo `imagenes_admin_on` (/salud): spenta ⇒ il bottone non c'è, l'admin è la v1.3.9.
+   ⚠️ Dove viaggiano PIN, uid e strumento col corpo binario è una PROPOSTA 📖 da confermare da ⚙️: header `X-Admin-Pin` e `X-Uid`, `?id=<strumento>`. */
+const IMG_W = 541, IMG_H = 807, IMG_MAX = 400 * 1024;
+const IMG_UP = { on: false, file: null, blob: null, url: '', uid: '', id: '' };
+const IMG_ERR = { tipo_no_webp:'El servidor no recibió un webp.', pesa_mucho:'La imagen pesa más de 400 KB.', medidas_no_validas:'La imagen no tiene la medida de la vitrina (541×807).',
+  ruta_apagada:'La subida de imágenes aún no está activa.', uid_reusado:'Esa subida ya se usó con otra imagen: elige la imagen de nuevo.' };
+(async () => { try { const r = await fetch(BORDE + '/salud', { cache:'no-store' }); const j = await r.json(); const v = String((((j && j.flags) || {}).imagenes_admin_on) || '').trim().toUpperCase();
+  IMG_UP.on = !!v && v !== '0' && v !== 'FALSE' && (v === '1' || v === 'TRUE' || v.split(',').map((x) => x.trim()).includes(LOCAL));
+  if (IMG_UP.on && TAB === 'prop' && P.sel && !document.getElementById('pf_file')) propPinta(); } catch (e) { IMG_UP.on = false; } })();
+async function imgPrepara(file){
+  const bmp = await new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('no_imagen')); }; im.src = u; });
+  const sw = bmp.naturalWidth, sh = bmp.naturalHeight; if (!sw || !sh) throw new Error('no_imagen');
+  const k = IMG_W / IMG_H; let cw = sw, ch = sh, cx = 0, cy = 0;   // ritaglio al centro, mai deformare
+  if (sw / sh > k) { cw = Math.round(sh * k); cx = Math.round((sw - cw) / 2); } else { ch = Math.round(sw / k); cy = Math.round((sh - ch) / 2); }
+  const cv = document.createElement('canvas'); cv.width = IMG_W; cv.height = IMG_H;
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, cx, cy, cw, ch, 0, 0, IMG_W, IMG_H);
+  for (const q of [0.85, 0.75, 0.65, 0.55]) {
+    const b = await new Promise((ok) => cv.toBlob(ok, 'image/webp', q));
+    if (!b || b.type !== 'image/webp') throw new Error('sin_webp');   // Safari non sa fare webp dal canvas: si dice, non si manda un png
+    if (b.size <= IMG_MAX) return b;
+  }
+  throw new Error('pesa_mucho');
+}
+function imgUpPinta(stato){
+  const box = document.getElementById('pf_up'); if (!box) return;
+  if (!IMG_UP.blob) { box.innerHTML = stato ? '<div class="perr">' + esc(stato) + '</div>' : ''; return; }
+  box.innerHTML = '<div style="display:flex;gap:10px;align-items:flex-end;margin-top:8px"><img src="' + esc(IMG_UP.url) + '" alt="" style="width:120px;border-radius:8px">' +
+    '<div><div class="nota">' + Math.round(IMG_UP.blob.size / 1024) + ' KB · así se verá</div>' + (stato ? '<div class="nota">' + esc(stato) + '</div>' : '') +
+    '<div class="row" style="margin-top:6px"><button class="pbt pri peq" data-pa="imgSubir">Subir</button><button class="pbt peq" data-pa="imgNo">Cancelar</button></div></div></div>';
+}
+function imgUpReset(){ if (IMG_UP.url) URL.revokeObjectURL(IMG_UP.url); Object.assign(IMG_UP, { file:null, blob:null, url:'', uid:'', id:'' }); }
+async function imgSubir(btn){
+  if (!IMG_UP.blob || !SES || !SES.pin || IMG_UP.id !== P.sel) return;
+  btn.disabled = true; imgUpPinta('Subiendo…');
+  const go = () => api('/imagenAdmin/' + encodeURIComponent(LOCAL) + '?id=' + encodeURIComponent(IMG_UP.id), { method:'POST',
+    headers: { 'Content-Type':'image/webp', 'X-Admin-Pin': SES.pin, 'X-Uid': IMG_UP.uid }, body: IMG_UP.blob }, 20000);
+  let r = await go(); if (r.status === 0) r = await go();   // stessa uid, stessi byte: il bordo risponde repetido
+  const j = r.j || {};
+  if (j.ok === true && IMG_BORDE_RE.test(String(j.url || '')) && String(j.url).indexOf('/img/' + LOCAL + '/') > 0) {
+    const inp = document.getElementById('pf_img'), v = document.getElementById('pf_imgv');
+    if (inp) inp.value = j.url; if (v) { v.src = j.url; v.hidden = false; }
+    imgUpReset(); imgUpPinta(''); toast('ok', 'Imagen subida · falta «Guardar versión»'); return;
+  }
+  let t = r.status === 0 ? 'No respondió · reintenta' : (IMG_ERR[j.error] || PROP_ERR[j.error] || j.error || ('Error ' + r.status));
+  if (j.error === 'medidas_no_validas' && j.ancho && j.alto) t += ' (' + j.ancho + '×' + j.alto + ')';
+  if (j.error === 'uid_reusado') IMG_UP.uid = uuid();
+  imgUpPinta(t);
+}
 const propEq = (a, b) => JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b);
 async function propSalva(){
   const r = propRiga(P.sel); if (!r) return;
@@ -850,7 +905,7 @@ async function propSalva(){
   if (n._bad.length) e.push('Las horas van en 24 h, como 03:00 o 23:30.'); delete n._bad;
   /* le foto vivono nella NOSTRA casa: un link a Drive o a un altro host porterebbe Google dentro la carta per la porta di un dato (🟡 di 💵 EL GIRO, 8-nov) */
   const img = (document.getElementById('pf_img') || {}).value; const m0 = r.media || {};
-  if (img && img.trim() !== (m0.poster || m0.imagen || '') && !IMG_OK.test(img.trim())) e.push('La imagen tiene que estar en menu.pinsita.cl (súbela primero ahí).');
+  if (img && img.trim() !== (m0.poster || m0.imagen || '') && !IMG_OK.test(img.trim())) e.push(IMG_UP.on ? 'La imagen tiene que ser de menu.pinsita.cl o subida con «Subir imagen».' : 'La imagen tiene que estar en menu.pinsita.cl (súbela primero ahí).');
   if ((n.desde == null) !== (n.hasta == null)) e.push('«Desde» y «Hasta» van juntos, o ninguno.');
   { const vid = ((document.getElementById('pf_vid') || {}).value || '').trim();   // admin v1.3.0
     if (vid && !/^(https:\/\/menu\.pinsita\.cl\/|(?!.*\/\/)(\.\/)?)[\w\-/.]*\.(mp4|webm)$/i.test(vid)) e.push('El video tiene que estar en menu.pinsita.cl y ser .mp4 o .webm.');
@@ -884,6 +939,9 @@ async function propStoria(id){
 document.getElementById('propApp').addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-pa]'); if (!el || el.disabled) return;
   const a = el.dataset.pa, k = el.dataset.k;
+  if (a === 'imgSel') { const f = document.getElementById('pf_file'); if (f) f.click(); return; }   // admin v1.4.0 · #9
+  if (a === 'imgSubir') { await imgSubir(el); return; }
+  if (a === 'imgNo') { imgUpReset(); imgUpPinta(''); return; }
   if (a === 'ricarica') { propCarica(); return; }
   if (a === 'interr') { ev.stopPropagation(); const r = propRiga(k); el.disabled = true;
     const j = await propScrivi('strumento', propFila(r, { activo: !r.activo }), r.ts_registro); if (j.ok) { toast('ok', r.activo ? 'Apagada' : 'Encendida'); delete P.hist[k]; await propCarica(); } else el.disabled = false; return; }
@@ -931,7 +989,15 @@ document.getElementById('propApp').addEventListener('click', async (ev) => {
     else el.disabled = false;
     return; }
 });
-document.getElementById('propApp').addEventListener('change', (ev) => {
+document.getElementById('propApp').addEventListener('change', async (ev) => {
+  if (ev.target.id === 'pf_file') {   // admin v1.4.0 · #9: si prepara nel telefono, poi l'anteprima; niente parte senza «Subir»
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    imgUpReset();
+    if (!/^image\//.test(f.type || '')) { imgUpPinta('Eso no es una imagen.'); return; }
+    try { const b = await imgPrepara(f); Object.assign(IMG_UP, { file: f, blob: b, url: URL.createObjectURL(b), uid: uuid(), id: P.sel }); imgUpPinta(''); }
+    catch (e) { imgUpPinta(e.message === 'sin_webp' ? 'Este navegador no puede preparar la imagen. Usa Chrome.' : e.message === 'pesa_mucho' ? 'La imagen sigue pesando más de 400 KB.' : 'No pude abrir esa imagen.'); }
+    return;
+  }
   if (ev.target.id === 'ps_hora') { const h = hhNorm(ev.target.value); if (!h) return; P.sim = { dia: (P.sim && P.sim.dia) || ((P.d && P.d.adesso && P.d.adesso.ahora) || {}).dia || null, hora: h }; propCarica(); }
 });
 document.getElementById('propApp').addEventListener('input', (ev) => {   // v1.3.2: l ultima riga del DJ usata ⇒ ne nasce un altra sotto
