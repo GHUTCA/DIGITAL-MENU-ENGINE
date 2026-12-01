@@ -750,7 +750,7 @@ function propDettaglio(){
       '<div class="fld"><label>Texto · bajada</label><input id="pf_sub" value="' + esc(tx.sub || '') + '"' + dis(false) + '></div>' +
       '<div class="fld"><label>Imagen (enlace)</label><input id="pf_img" value="' + esc(md.poster || md.imagen || '') + '"' + dis(false) + '></div>' +
       (md.poster || md.imagen ? '<img id="pf_imgv" src="' + esc(md.poster || md.imagen) + '" alt="" style="max-width:100%;max-height:150px;border-radius:10px;object-fit:cover">' : '<img id="pf_imgv" alt="" hidden style="max-width:100%;max-height:150px;border-radius:10px;object-fit:cover">') +
-      (IMG_UP.on && ger && leva ? '<div class="fld"><input type="file" id="pf_file" accept="image/*" hidden><button class="pbt peq" data-pa="imgSel">Subir imagen</button>' +
+      (IMG_UP.on && imgPuede() && leva ? '<div class="fld"><input type="file" id="pf_file" accept="image/*" hidden><button class="pbt peq" data-pa="imgSel">Subir imagen</button>' +
         '<span class="nota"> Se recorta al centro en 2:3 (' + IMG_W + '×' + IMG_H + ') y se guarda con «Guardar versión».</span><div id="pf_up"></div></div>' : '') +
       /* admin v1.3.0 (Alberto 18-nov: «il carosello e l admin che lo amministra si chiudono oggi»): il video e l ordine del carrusel */
       (['evento','escena'].includes(r.tipo) ? '<div class="fld"><label>Video (enlace, opcional · la imagen es su portada)</label><input id="pf_vid" value="' + esc(md.video || '') + '"' + dis(false) + '></div>' +
@@ -855,7 +855,11 @@ const IMG_OK = /^(https:\/\/menu\.pinsita\.cl\/[^\s"'<>]+|https:\/\/pinsita-bord
 const IMG_W = 541, IMG_H = 807, IMG_MAX = 400 * 1024;
 const IMG_UP = { on: false, file: null, blob: null, url: '', uid: '', id: '' };
 const IMG_ERR = { tipo_no_webp:'El servidor no recibió un webp.', pesa_mucho:'La imagen pesa más de 400 KB.', medidas_no_validas:'La imagen no tiene la medida de la vitrina (541×807).',
-  ruta_apagada:'La subida de imágenes aún no está activa.', uid_reusado:'Esa subida ya se usó con otra imagen: elige la imagen de nuevo.' };
+  ruta_apagada:'La subida de imágenes aún no está activa.', uid_reusado:'Esa subida ya se usó con otra imagen: elige la imagen de nuevo.',
+  r2_no_configurado:'El servidor todavía no tiene dónde guardar imágenes.', firmante_no_autorizado:'Solo el gerente puede subir imágenes.', uid_invalida:'Error del panel · recarga la página', id_invalido:'Error del panel · recarga la página' };
+/* bordo `9f8e531` (⚙️ «#9: LA ROTTA DEL BORDO È SUL RAMO»): carica chi ha `puede.propuestas_crear` da /adminLogin, la stessa regola del bordo.
+   Il tetto 400·1024 = 409.600 byte e le misure 541×807 esatte combaciano già col bordo. */
+const imgPuede = () => !!(SES && SES.puede && SES.puede.propuestas_crear);
 (async () => { try { const r = await fetch(BORDE + '/salud', { cache:'no-store' }); const j = await r.json(); const v = String((((j && j.flags) || {}).imagenes_admin_on) || '').trim().toUpperCase();
   IMG_UP.on = !!v && v !== '0' && v !== 'FALSE' && (v === '1' || v === 'TRUE' || v.split(',').map((x) => x.trim()).includes(LOCAL));
   if (IMG_UP.on && TAB === 'prop' && P.sel && !document.getElementById('pf_file')) propPinta(); } catch (e) { IMG_UP.on = false; } })();
