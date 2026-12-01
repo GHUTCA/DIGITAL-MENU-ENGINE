@@ -193,7 +193,7 @@
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
-  <div id="ver">admin v1.3.9</div>
+  <div id="ver">admin v1.5.0</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -574,8 +574,29 @@ document.getElementById('cartaApp').addEventListener('keydown', (ev) => { if ((e
    Contratto: ATALAYA/4_CANTIERE_MENU/CONTRATTO_ROTTE_PROPUESTAS_07NOV2026.md. Ogni salvataggio è una RIGA NUOVA (fila intera),
    `uid_gesto` coniato qui UNA volta per gesto; `base_ts` = la versione che stavo guardando. Chi firma: gerente tutto · JL la finestra. */
 const PROP_DIAS = ['L','M','X','J','V','S','D'], PROP_DIA_N = { L:'Lun', M:'Mar', X:'Mié', J:'Jue', V:'Vie', S:'Sáb', D:'Dom' };
-const PROP_TIPO = { menu:'Menú', botellas:'Botellas', multiplo:'2x1 / múltiplo', precio_fijo:'Precio fijo', recargo:'Recargo', evento:'Evento', escena:'Escena del carrusel', destacados:'Destacados', fondo:'Fondo / noche' };
-const PROP_FILTRI = [['todo','Todo'],['menu','Menús'],['promo','Promos'],['botellas','Botellas'],['evento','Eventos y escenas'],['destacados','Destacados'],['recargo','Recargos'],['fondo','Fondo']];
+const PROP_TIPO = { menu:'Menú', botellas:'Botellas', multiplo:'2x1 / múltiplo', precio_fijo:'Precio fijo', recargo:'Recargo', evento:'Evento', escena:'Escena del carrusel', destacados:'Destacados', fondo:'Fondo / noche', descuento_socio:'Descuento del socio' };
+const PROP_FILTRI = [['todo','Todo'],['menu','Menús'],['promo','Promos'],['botellas','Botellas'],['evento','Eventos y escenas'],['destacados','Destacados'],['recargo','Recargos'],['fondo','Fondo'],['descuento_socio','La Lista']];
+/* ═══ admin v1.5.0 · #70 / D-598 I BENEFICI DEL SOCIO (brief 🎟 `4_CANTIERE_MENU/LISTA/BRIEF_BENEFICIO_DEL_SOCIO_29NOV2026.md`, voce 5 ⑤) ═══
+   Il tipo `descuento_socio` (PG incolla 10 V3, md5 3dbd311106): `pct` intero 1-90 e `categorias text[]` (≥1, nessun doppione), SOLO per quel tipo
+   (CHECK «se e solo se»). Le due colonne viaggiano SOLO nelle righe di quel tipo: le altre righe vanno al bordo identiche a oggi.
+   Nessuna creazione dall'admin: le righe LISTA-LUN/MAR/MIE… le semina 🚚 (spente). Qui si cambiano % e categorie, giorni, orari, e si accende.
+   La riga «Tope del mes · usado · queda» legge `P.d.tope_socio` = { tope, usado, queda } — NOMI PROPOSTI da 📖, li nomina ⚙️; senza: non si disegna.
+   Tetto vuoto = «Tope no escrito», mai 0 (brief, banco ⑤). Lo sconto non dipende mai dal tetto (D-602): la riga informa, non blocca. */
+const PROP_COL_DS = ['pct','categorias'];
+const propColS = (r) => (r && r.tipo === 'descuento_socio') ? PROP_COL_S.concat(PROP_COL_DS) : PROP_COL_S;
+const propCategorie = () => { const s = new Set(((P.d && Array.isArray(P.d.categorias)) ? P.d.categorias : []).map((c) => (c && c.codigo) || c));
+  PRODUCTS().forEach((p) => { if (p.categoria && p.categoria !== 'menu_contenitore') s.add(p.categoria); });
+  return [...s].filter((c) => /^[a-z0-9_]{2,40}$/.test(String(c))).sort((a, b) => String(a).localeCompare(String(b), 'es')); };
+function propSocioHTML(r, dis){
+  const cats = propCategorie(), su = new Set(r.categorias || []);
+  [...su].forEach((c) => { if (!cats.includes(c)) cats.push(c); });   // una categoria scritta che non è più in carta resta visibile (e si può togliere)
+  const t = P.d && P.d.tope_socio;
+  const topeH = !t ? '' : '<div class="nota" style="margin-top:8px"><b>Tope del mes</b> · ' + (t.tope == null || t.tope === '' ? 'Tope no escrito' : clp(t.tope)) +
+    ' · usado ' + clp(t.usado) + (t.tope == null || t.tope === '' ? '' : ' · queda ' + clp(t.queda)) + '. <span>El descuento sigue aunque se pase el tope: solo avisa.</span></div>';
+  return '<div class="pbox" style="margin-top:12px"><div class="row"><div class="fld"><label>Descuento (%)</label><input type="number" min="1" max="90" step="1" id="pf_pct" value="' + esc(r.pct == null ? '' : r.pct) + '" style="width:110px"' + dis(false) + '></div></div>' +
+    '<div class="fld"><label>Categorías con descuento</label><div class="dsel" id="pf_cats">' + cats.map((c) => '<button class="d' + (su.has(c) ? ' on' : '') + '" data-pa="cat" data-k="' + esc(c) + '"' + dis(false) + '>' + esc(c) + '</button>').join('') + '</div>' +
+    '<span class="nota">Solo productos a precio de carta: nunca un menú, un 2x1 ni un precio fijo. El descuento va a toda la mesa del socio.</span></div>' + topeH + '</div>';
+}
 const PROP_PERCHE = { spento:'Apagado', grupo_spento:'Su noche está apagada', non_oggi:'Hoy no', fuori_data:'Fuera de fecha', fuori_orario:'Fuera de horario', sin_partes:'Sin productos disponibles',
   tipo_sconosciuto:'Tipo desconocido', hasta_tope_invalida:'Tope inválido', finestra_invalida:'Horario inválido', precios_invalidi:'Precios inválidos', multiplo_invalido:'2x1 inválido', factor_invalido:'Recargo inválido',
   sin_precio:'Sin precio', contenitore_non_si_vende:'El menú no está a la venta', contenitore_agotado:'El menú no está disponible' };
@@ -641,7 +662,7 @@ async function propScrivi(tabla, fila, baseTs){
   if (j.error === 'version_cambiata') await propCarica();
   return Object.assign({ ok:false }, j);
 }
-function propFila(r, cambia){ const f = {}; for (const k of PROP_COL_S) f[k] = r[k] === undefined ? null : r[k]; return Object.assign(f, cambia || {}); }
+function propFila(r, cambia){ const f = {}; for (const k of propColS(r)) f[k] = r[k] === undefined ? null : r[k]; return Object.assign(f, cambia || {}); }   // v1.5.0: pct/categorias solo per descuento_socio
 function propFilaP(p, cambia){ const f = {}; for (const k of PROP_COL_P) f[k] = p[k] === undefined ? null : p[k]; return Object.assign(f, cambia || {}); }
 function propFinestraTxt(r){
   const d = r.dias && r.dias.length ? (r.dias.length === 7 ? 'Todos' : r.dias.map((x) => PROP_DIA_N[x] || x).join(' · ')) : 'Todos los días';
@@ -681,14 +702,14 @@ function propCards(){
   const scrive = propLevaOn() && esGer();
   return '<div class="cards">' + L.map((r) => {
     const np = propParti(r.id_strumento).length;
-    const prezzo = r.tipo === 'menu' && r.precios && r.precios.length ? ' · ' + r.precios.map((p) => clp(p.precio)).join(' / ') : r.tipo === 'recargo' ? ' · ×' + r.factor : r.tipo === 'multiplo' && r.multiplo ? ' · paga ' + r.multiplo.paga + ', lleva ' + r.multiplo.lleva : '';
+    const prezzo = r.tipo === 'menu' && r.precios && r.precios.length ? ' · ' + r.precios.map((p) => clp(p.precio)).join(' / ') : r.tipo === 'recargo' ? ' · ×' + r.factor : r.tipo === 'multiplo' && r.multiplo ? ' · paga ' + r.multiplo.paga + ', lleva ' + r.multiplo.lleva : r.tipo === 'descuento_socio' && r.pct ? ' · −' + r.pct + '%' : '';
     const grp = r.grupo ? (propRiga(String(r.grupo).toUpperCase()) || {}).nombre_visible || r.grupo : '';
     return '<div class="cd' + (P.sel === r.id_strumento ? ' sel' : '') + '" data-pa="apri" data-k="' + esc(r.id_strumento) + '" role="button" tabindex="0">' +
       '<div class="ch"><div><div class="tp">' + esc(PROP_TIPO[r.tipo] || r.tipo) + esc(prezzo) + '</div><b>' + esc(r.nombre_visible) + '</b></div>' +
       '<button class="sw' + (r.activo ? ' on' : '') + '" data-pa="interr" data-k="' + esc(r.id_strumento) + '" aria-label="Encender o apagar" aria-pressed="' + !!r.activo + '"' + (scrive ? '' : ' disabled') + '></button></div>' +
       '<div class="fin">' + esc(propFinestraTxt(r)) + '</div>' + (grp ? '<span class="gr">dentro de ' + esc(grp) + '</span>' : '') +
       propStato(propAdesso(r.id_strumento)) +
-      '<div class="cfoot"><span>' + (np ? np + ' producto' + (np > 1 ? 's' : '') : (['evento','escena','fondo'].includes(r.tipo) ? 'sin productos: se ve solo' : 'sin productos')) + '</span>' +
+      '<div class="cfoot"><span>' + (r.tipo === 'descuento_socio' ? esc((r.categorias || []).join(' · ') || 'sin categorías') : np ? np + ' producto' + (np > 1 ? 's' : '') : (['evento','escena','fondo'].includes(r.tipo) ? 'sin productos: se ve solo' : 'sin productos')) + '</span>' +
       (scrive ? '<span class="ord"><button data-pa="su" data-k="' + esc(r.id_strumento) + '" aria-label="Subir">↑</button><button data-pa="giu" data-k="' + esc(r.id_strumento) + '" aria-label="Bajar">↓</button></span>' : '') + '</div></div>';
   }).join('') + '</div>';
 }
@@ -753,8 +774,8 @@ function propDettaglio(){
       /* admin v1.3.0 (Alberto 18-nov: «il carosello e l admin che lo amministra si chiudono oggi»): il video e l ordine del carrusel */
       (['evento','escena'].includes(r.tipo) ? '<div class="fld"><label>Video (enlace, opcional · la imagen es su portada)</label><input id="pf_vid" value="' + esc(md.video || '') + '"' + dis(false) + '></div>' +
         '<div class="fld"><label>Orden en el carrusel (1 = primero)</label><input type="number" min="1" id="pf_orden" value="' + esc(r.orden == null ? '' : r.orden) + '" style="width:110px"' + dis(false) + '></div>' : '') +
-    '</div></div>' + (r.tipo === 'evento' ? propDjHTML(r, dis) : '') +
-    (['evento','escena','fondo'].includes(r.tipo) && !parti.length ? '' :
+    '</div></div>' + (r.tipo === 'evento' ? propDjHTML(r, dis) : '') + (r.tipo === 'descuento_socio' ? propSocioHTML(r, dis) : '') +
+    (['evento','escena','fondo','descuento_socio'].includes(r.tipo) && !parti.length ? '' :
     '<h2 style="margin-top:12px">Productos · ' + parti.length + '</h2><div class="ptw"><div>' +
       '<div class="pt h"><span>Producto</span><span>' + (conRol ? 'Grupo' : conPrezzo ? 'Precio' : 'Carta') + '</span><span>Desde</span><span>Hasta</span><span>Ahora</span><span></span></div>' +
       parti.map((p) => { const v = sp[p.id_producto], pc = PRODUCTS().find((x) => x.id_producto === p.id_producto);
@@ -838,6 +859,10 @@ function propLeggiForm(){
   }
   if (r.tipo === 'multiplo') n.multiplo = { paga: Number(v('pf_paga')), lleva: Number(v('pf_lleva')) };
   if (r.tipo === 'recargo') n.factor = Number(v('pf_factor'));
+  if (r.tipo === 'descuento_socio') {   // v1.5.0 · #70: l'ordine delle categorie è quello dei chip (stabile), nessun doppione
+    n.pct = v('pf_pct') === '' || v('pf_pct') === undefined ? r.pct : Number(v('pf_pct'));
+    if (document.getElementById('pf_cats')) n.categorias = [...document.querySelectorAll('#pf_cats .d.on')].map((b) => b.dataset.k);
+  }
   n._bad = bad;
   return n;
 }
@@ -859,6 +884,8 @@ async function propSalva(){
   if (n.tipo === 'menu' && (!n.precios.length || n.precios.some((p) => !(p.precio > 0) || !p.id))) e.push('Cada precio necesita un nombre y un monto mayor que cero.');
   if (n.tipo === 'multiplo' && !(n.multiplo.paga > 0 && n.multiplo.lleva > n.multiplo.paga)) e.push('En un 2x1 «lleva» tiene que ser mayor que «paga».');
   if (n.tipo === 'recargo' && !(n.factor > 1 && n.factor <= 2)) e.push('El recargo va entre 1 y 2 (ej. 1,10).');
+  if (n.tipo === 'descuento_socio' && !(Number.isInteger(n.pct) && n.pct >= 1 && n.pct <= 90)) e.push('El descuento va de 1 a 90 %, sin decimales.');   // = il CHECK di PG
+  if (n.tipo === 'descuento_socio' && !(Array.isArray(n.categorias) && n.categorias.length)) e.push('Elige al menos una categoría.');
   const cambiP = [];
   document.querySelectorAll('#propDet [data-pp]').forEach((el) => {
     const p = propParti(P.sel).find((x) => x.id_producto === el.dataset.pp); if (!p) return;
@@ -868,7 +895,7 @@ async function propSalva(){
     if (!propEq(p[f], val)) { const c = cambiP.find((x) => x.p === p); if (c) c.cambia[f] = val; else cambiP.push({ p, cambia: { [f]: val } }); }
   });
   if (e.length) { P.err = e.join(' '); propPinta(); return; }
-  const cambiS = PROP_COL_S.filter((k) => !propEq(n[k], r[k]));
+  const cambiS = propColS(r).filter((k) => !propEq(n[k], r[k]));   // v1.5.0: anche pct/categorias, solo per descuento_socio
   if (!cambiS.length && !cambiP.length) { P.err = 'No hay cambios que guardar.'; propPinta(); return; }
   P.err = '';
   if (cambiS.length) { const j = await propScrivi('strumento', n, r.ts_registro); if (!j.ok) return; }
@@ -898,6 +925,7 @@ document.getElementById('propApp').addEventListener('click', async (ev) => {
   if (a === 'chiudi') { P.draft = null; P.sel = null; P.err = ''; propPinta(); return; }
   if (a === 'salva') { el.disabled = true; try { await propSalva(); } finally { el.disabled = false; } return; }
   if (a === 'dia') { el.classList.toggle('on'); return; }
+  if (a === 'cat') { el.classList.toggle('on'); return; }   // v1.5.0 · #70: le categorie del descuento del socio
   if (a === 'filtro') { P.filtro = k; propPinta(); return; }
   if (a === 'sdia') { const h = hhNorm((document.getElementById('ps_hora') || {}).value) || null; P.sim = (P.sim && P.sim.dia === k) ? null : { dia:k, hora:h }; propCarica(); return; }
   if (a === 'ora') { P.sim = null; propCarica(); return; }
