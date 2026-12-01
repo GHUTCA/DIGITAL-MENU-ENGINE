@@ -685,7 +685,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.108</div>
+<div class="ver" id="ver">menu v0.10.110</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1597,6 +1597,10 @@ function pedidoHTML() {
    in un gesto: se il gesto non esiste nel menù vero, la slide non sale (oggi niente reservas né DJ-box: vivono ancora su Google).
    I contenuti li sceglie il CERVELLO; finché non c'è, Alberto (29-ott), in vetrina/vetrina.json. */
 const PATH_VET = /^vetrina\/[\w./-]+\.(svg|webp|png|jpe?g|mp4|webm)$/i;
+/* v0.10.106 · #9 «Subir imagen» (admin v1.4.0): l'immagine caricata dall'admin la serve il bordo (`GET /img/<local>/<id>/<uid>.webp`, contratto ⚙️).
+   Vale come poster (anche di un video) e come cartelera del DJ, solo su quel percorso esatto: nessun altro host. */
+const IMG_BORDE = /^https:\/\/pinsita-borde\.alberto-agostini\.workers\.dev\/img\/[A-Za-z]{2,6}\/[\w.-]{1,80}\/[\w-]{8,64}\.webp$/;
+const posOk = (u) => PATH_VET.test(u || '') || IMG_BORDE.test(u || '');
 let SLIDES = [], PALCO_T = null, SWX = null, SWIPED = 0;
 function preparaSlides() {
   const sst = slidesStrum(); if (sst) { SLIDES = sst.filter((x) => x.vid || x.img || x.t === 'plato'); return; }   // SALA DEMO: gli strumenti
@@ -2444,7 +2448,7 @@ function djHTML() {
   const dj = djInfo() || {}, vivo = showAcceso(), ig = /^[\w.]{1,30}$/.test(dj.instagram || '') ? dj.instagram : '';
   const tab = S.djTab === 'cartelera' || S.djTab === 'vivo' ? S.djTab : (vivo ? 'vivo' : 'cartelera');
   const stasera = dj.ora || (Array.isArray(dj.cartelera) ? dj.cartelera : []).find((c) => c && c.d === DJ_NOMI_G[giornoOpDj()]) || null;   // v0.10.47: chi suona adesso   // v0.10.45 (ⓑ di 💵): ven/sáb Aurora 22:00, non «Comandante 21:30»
-  const poster = /^(?!.*\/\/)[\w./-]+\.(webp|jpe?g|png)$/i.test(dj.poster || '') ? dj.poster : '';   // E5 di 💵: mai «//host»
+  const poster = /^(?!.*\/\/)[\w./-]+\.(webp|jpe?g|png)$/i.test(dj.poster || '') || IMG_BORDE.test(dj.poster || '') ? dj.poster : '';   // v0.10.106: o quella del bordo   // E5 di 💵: mai «//host»
   const pills = '<div class="djpills"><button class="' + (tab === 'cartelera' ? 'on' : '') + '" data-a="djTab" data-k="cartelera">📅 ' + T('La cartelera') + '</button>' +
     '<button class="' + (tab === 'vivo' ? 'on' : '') + '" data-a="djTab" data-k="vivo">' + (vivo ? '🔴 LIVE' : '🎧 DJ') + '</button></div>';
   const carte = Array.isArray(dj.cartelera) && dj.cartelera.length ? '<div class="lsec">' + dj.cartelera.map((c) => '<div class="carte"><span>' + esc(T(c.d)) + '</span><b>' + esc(c.n) + '</b><i>' + esc(c.h || '') + '</i></div>').join('') + '</div>' : '';
@@ -3461,7 +3465,7 @@ function slidesStrum() {
   return vis.map((x) => {
     const g = vig[x.id] || {}, t = (g.textos && g.textos.es) || {}, m = g.media || {}, cta = g.cta || {};
     const vid = rel(m.video), pos = rel(m.poster || m.imagen), o = { strum: x.id, tag: t.eyebrow || '', tit: t.titulo || ''   /* v0.10.45: vuoto = niente scritta (era il nome interno dell admin) */, sub: t.sub || '' };
-    if (vid && PATH_VET.test(vid) && PATH_VET.test(pos)) { o.vid = vid; o.poster = pos; }
+    if (vid && PATH_VET.test(vid) && posOk(pos)) { o.vid = vid; o.poster = pos; }   // v0.10.106: anche il poster del bordo
     else o.img = PATH_VET.test(pos) ? pos : (/^https:\/\/[\w.-]+\/[^'"()\s]+$/.test(m.poster || m.imagen || '') ? (m.poster || m.imagen) : '');
     if (cta.tipo === 'producto' && cta.destino) { o.t = 'plato'; o.id = cta.destino; }
     else if (cta.tipo === 'familia' && cta.destino) { o.t = 'show'; o.fin_fam = cta.destino; o.fin_tit = o.tit; o.fin_sub = o.sub; o.fin_cta = 'Ver ' + cta.destino; }
