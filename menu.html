@@ -685,7 +685,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.107</div>
+<div class="ver" id="ver">menu v0.10.108</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -2009,10 +2009,10 @@ let CC_POLL = null, CC_VOLO = null;
 const PXSALA_K = (cid) => 'pinsita_pxsala_' + LOCAL + '_' + cid, PXSALA_TETTO_MS = 2 * 3600000;
 let LLAVE_RIT = null;
 const ccChiave = () => (S.salaOn && (LLAVE_SALA || (LLAVE_RIT && LLAVE_RIT.sala ? LLAVE_RIT : null))) || cuentaLeer() ||
-  (LLAVE_RIT && !LLAVE_RIT.sala ? LLAVE_RIT : null);   // v0.10.107: la llave del telefono, tenuta in memoria dal ritorno, anche dopo che il conto chiuso la fa dimenticare
+  (LLAVE_RIT && !LLAVE_RIT.sala ? LLAVE_RIT : null);   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55 · v0.10.107: in coda la llave del telefono tenuta in memoria dal ritorno, anche dopo che il conto chiuso la fa dimenticare
 /* v0.10.107: lo uid del pago del ritorno, SOLO per il suo conto: il bordo risponde `pagado_por_ti` (⚙️ «IL CAMPO È pagado_por_ti IN /cuentaConto») */
 const pxUidPer = (cid) => { const r = S.px && S.px.ritorno; return r && !r.cancelado && r.uid && String(r.conto_id) === String(cid) ? String(r.uid) : ''; };
-const pxPorTi = (r) => (r && r.pagado_por_ti === true ? true : r && r.pagado_por_ti === false ? false : undefined);   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55
+const pxPorTi = (r) => (r && r.pagado_por_ti === true ? true : r && r.pagado_por_ti === false ? false : undefined);   // true · false · undefined (campo assente = «non so»)
 function ccVisibile(cons) {
   if (!MESA) return false;
   if (pagoMesaOn()) return cons > 0;   // pago acceso: identico alla v0.10.24 (R3 di 💵 EL GIRO)
@@ -2096,7 +2096,9 @@ async function ccGiro() { await ccLeggi(); pxRitornoFatto(); if (!scrivendo()) p
 /* v0.10.56: il conto si è chiuso dopo il ritorno da Fintoc ⇒ il segno del ritorno non serve più (un ricarico non ridice «confirmando») */
 /* v0.10.107: «fatto» = il bordo ha detto che il pago è di questo checkout (`pagado_por_ti` true), oppure il conto è morto (con o senza il pago) */
 function pxRitornoFatto() { const m = S.cuentaMesa, r = S.px && S.px.ritorno;
-  if (!r || !m || !(m.cerrada || m.pagadoPorTi === true)) return;
+  /* 🟡 di 💵 su 62ea5d0 «UNA FINESTRA IN CUI IL CONTO È GIÀ MORTO»: il ritorno si chiude SOLO su un esito del bordo — pago confermato, oppure conto morto
+     e pago NON di questo checkout (`false`). Conto morto col campo assente («non so»: il pago si sta scrivendo) ⇒ si rilegge, fino ai 20′ del segno. */
+  if (!r || !m || !(m.pagadoPorTi === true || (m.cerrada && m.pagadoPorTi === false))) return;
   try { sessionStorage.removeItem(PX_K()); sessionStorage.removeItem(PXSALA_K(r.conto_id)); } catch (e) { /* niente */ }
   if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); }   // v0.10.104
   if ((r.mio || r.salaRit) && m.pagadoPorTi === true && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } }   // v0.10.103 · il ponte ③ (404 = leva spenta) · v0.10.107: solo col pago confermato
