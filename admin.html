@@ -193,7 +193,7 @@
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
-  <div id="ver">admin v1.5.0</div>
+  <div id="ver">admin v1.5.1</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -666,6 +666,7 @@ async function propScrivi(tabla, fila, baseTs){
   let t = PROP_ERR[j.error] || j.error || 'No se pudo guardar';
   if (j.error === 'firmante_no_autorizado' && Array.isArray(j.campos)) t += ' (' + j.campos.join(', ') + ')';
   if (j.error === 'fila_invalida' && j.campo) t = 'Revisa ' + j.campo + (j.regla ? ': ' + j.regla : '');
+  if (j.error === 'fila_invalida' && j.campo === 'fecha_hasta' && j.regla === 'obligatoria') t = 'Falta «Fecha hasta»';   // v1.5.1 · bordo 739e1e2
   if (j.error === 'pin_jl_bloqueado' && j.faltan_s) t += ' ' + j.faltan_s + ' s';
   if (j.error === 'contenitore_sin_grupos' && Array.isArray(j.faltan)) t += ': falta ' + j.faltan.map((f) => f.rol).join(', ');
   toast('err', t);
@@ -897,6 +898,7 @@ async function propSalva(){
   if (n.tipo === 'recargo' && !(n.factor > 1 && n.factor <= 2)) e.push('El recargo va entre 1 y 2 (ej. 1,10).');
   if (n.tipo === 'descuento_socio' && !(Number.isInteger(n.pct) && n.pct >= 1 && n.pct <= 90)) e.push('El descuento va de 1 a 90 %, sin decimales.');   // = il CHECK di PG
   if (n.tipo === 'descuento_socio' && !(Array.isArray(n.categorias) && n.categorias.length)) e.push('Elige al menos una categoría.');
+  if (n.tipo === 'descuento_socio' && !n.fecha_hasta) e.push('Un descuento del socio necesita «Fecha hasta»: así no queda encendido para siempre.');   // v1.5.1 · = bordo 739e1e2 (fecha_hasta:obligatoria)
   const cambiP = [];
   document.querySelectorAll('#propDet [data-pp]').forEach((el) => {
     const p = propParti(P.sel).find((x) => x.id_producto === el.dataset.pp); if (!p) return;
