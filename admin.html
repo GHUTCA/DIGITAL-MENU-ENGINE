@@ -194,7 +194,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.6.0</div>
+  <div id="ver">admin v1.6.1</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -962,7 +962,8 @@ const COL_DIAS = [[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],
 const COL_GRUPOS = ['personal','bailarina','dj'];
 const COL_GRUPO_N = { personal:'Personal', bailarina:'Bailarinas', dj:'DJ' };
 const COL_ERR = { pin_invalido:'PIN incorrecto · vuelve a entrar', pin_no_autorizado:'Solo ALE o Alberto pueden firmar una colación', pin_bloqueado:'PIN bloqueado · espera',
-  regla_invalida:'Revisa la regla', ruta_apagada:'Las colaciones aún no están activas', pg_no_responde:'Las colaciones no responden · reintenta' };
+  regla_invalida:'Revisa la regla', ruta_apagada:'Las colaciones aún no están activas', pg_no_responde:'Las colaciones no responden · reintenta',
+  pin_requerido:'Escribe tu PIN', rate_limit:'Demasiados intentos · espera un minuto', pin_jl_no_al_bordo:'Las colaciones no responden · reintenta' };   // v1.6.1 · i codici del bordo 7e529de
 (async () => { try { const r = await fetch(BORDE + '/salud', { cache:'no-store' }); const j = await r.json(); const v = String((((j && j.flags) || {}).colacion_regla_on) || '').trim().toUpperCase();
   K.on = !!v && v !== '0' && v !== 'FALSE' && (v === '1' || v === 'TRUE' || v.split(',').map((x) => x.trim()).includes(LOCAL));
   document.getElementById('tabCol').hidden = !K.on; } catch (e) { K.on = false; } })();
