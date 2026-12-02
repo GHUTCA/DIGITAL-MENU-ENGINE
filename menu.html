@@ -561,6 +561,10 @@ button{font-family:inherit}
 .pgx .okv{background:var(--card);color:var(--txt)}
 .pgx .okv span{color:var(--suave)}
 .pgx .fpm.dim{opacity:1;background:var(--sup)}
+/* v0.10.107 · «¿Cómo pagas?» nel blocco ⚡: una scelta che si vede, non un passo in più (transferencia già scelta, tarjeta grigia «pronto», nessuna delle due si tocca) */
+.xmed .fpm{cursor:default;padding:11px 12px;font-size:14px;margin-top:6px}
+.xmed .fpm.on{border-color:var(--acc,#c8763a);box-shadow:inset 0 0 0 1px var(--acc,#c8763a)}
+.pgx .xmed .fpm.dim{opacity:.5}
 .pgx .rqq button,.pgx .rstp .rdiv{background:#EFE5D2;border:1.5px solid #CDBFA8;border-radius:5px;padding:4px 8px;text-decoration:none;color:#2A2118;font-size:12px}
 .pgx .rprop button{background:#FFFDF7}
 .pgx .rprop button.on{background:#2A2118}
@@ -681,7 +685,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.104</div>
+<div class="ver" id="ver">menu v0.10.107</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -818,7 +822,13 @@ Object.keys(CANC).forEach((l) => { TR[l].Cancelar = CANC[l]; });
   ['Tu boleta va a {c}', { en: 'Your receipt goes to {c}', pt: 'Seu recibo vai para {c}', it: 'Lo scontrino va a {c}', zh: '收据将发送至 {c}', ko: '영수증은 {c}(으)로 보내요', de: 'Dein Beleg geht an {c}', fr: 'Ton reçu part à {c}', ja: '領収書の送信先：{c}' }],
   ['Si no llega en unos minutos, pídela a tu garzón.', { en: 'If it doesn’t arrive in a few minutes, ask your waiter.', pt: 'Se não chegar em alguns minutos, peça ao garçom.', it: 'Se non arriva in pochi minuti, chiedilo al cameriere.', zh: '几分钟内未收到，请向服务员索取。', ko: '몇 분 안에 오지 않으면 직원에게 요청해 주세요.', de: 'Kommt er nicht in ein paar Minuten, frag deine Bedienung.', fr: 'S’il n’arrive pas d’ici quelques minutes, demande à ton serveur.', ja: '数分で届かない場合はスタッフにお申し付けください。' }],
   ['te atiende', { en: 'your waiter is', pt: 'quem te atende é', it: 'ti serve', zh: '为你服务的是', ko: '담당 직원', de: 'dich bedient', fr: 'ton serveur :', ja: '担当' }],   // v0.10.100 · 🟡 di 🍳 su 8af2363: era senza traduzione
-  ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }]]
+  ['(tarjetas pronto)', { en: '(cards coming soon)', pt: '(cartões em breve)', it: '(carte a breve)', zh: '（银行卡即将支持）', ko: '(카드는 곧 지원)', de: '(Karten bald)', fr: '(cartes bientôt)', ja: '（カードは近日対応）' }],
+  // v0.10.107 · «¿Cómo pagas?» sul vero (D di Alberto: opzione A, 🎛 V35 02-dic) e il conto chiuso da altri dopo un ritorno da Fintoc
+  ['¿Cómo pagas?', { en: 'How do you pay?', pt: 'Como você paga?', it: 'Come paghi?', zh: '你怎么付款？', ko: '어떻게 결제하시겠어요?', de: 'Wie zahlst du?', fr: 'Comment paies-tu ?', ja: 'お支払い方法は？' }],
+  ['Tarjeta de crédito o débito', { en: 'Credit or debit card', pt: 'Cartão de crédito ou débito', it: 'Carta di credito o debito', zh: '信用卡或借记卡', ko: '신용·체크카드', de: 'Kredit- oder Debitkarte', fr: 'Carte de crédit ou de débit', ja: 'クレジット・デビットカード' }],
+  ['pronto', { en: 'soon', pt: 'em breve', it: 'a breve', zh: '即将支持', ko: '곧 지원', de: 'bald', fr: 'bientôt', ja: '近日対応' }],
+  ['Esta cuenta ya se cerró', { en: 'This bill is already closed', pt: 'Esta conta já foi fechada', it: 'Questo conto è già chiuso', zh: '这张账单已结清', ko: '이 계산서는 이미 마감됐어요', de: 'Diese Rechnung ist bereits geschlossen', fr: 'Cette addition est déjà close', ja: 'このお会計はすでに締められています' }],
+  ['No vemos tu pago en esta cuenta. Si pagaste, muéstrale a tu garzón el comprobante de tu banco.', { en: 'We don\'t see your payment on this bill. If you paid, show your waiter your bank receipt.', pt: 'Não vemos seu pagamento nesta conta. Se você pagou, mostre ao garçom o comprovante do banco.', it: 'Non vediamo il tuo pagamento su questo conto. Se hai pagato, mostra al cameriere la ricevuta della banca.', zh: '我们在这张账单上没有看到你的付款。如果你已付款，请向服务员出示银行凭证。', ko: '이 계산서에서 결제가 확인되지 않아요. 결제하셨다면 직원에게 은행 영수증을 보여 주세요.', de: 'Wir sehen deine Zahlung auf dieser Rechnung nicht. Wenn du bezahlt hast, zeig deinem Kellner den Beleg deiner Bank.', fr: 'Nous ne voyons pas ton paiement sur cette addition. Si tu as payé, montre le reçu de ta banque à ton serveur.', ja: 'このお会計でお支払いが確認できません。お支払い済みの場合は、銀行の控えをスタッフにお見せください。' }]]
   .forEach(([k, v]) => Object.keys(v).forEach((l) => { if (TR[l]) TR[l][k] = v[l]; }));
 /* v0.10.75 · «LE LINGUE DEL QR» (🎛 V35 26-nov; Alberto sul QR della 998 in inglese: «pago express in inglese non si capisce e pagado è in
    spagnolo»): TUTTO il flusso del pago nelle 8 lingue. Le frasi con un pezzo variabile sono UNA frase con segnaposto (`Tf`): {g} chi serve la
@@ -1993,7 +2003,16 @@ function fiduciaHTML() {
    mai un totale indovinato; nessun conto ⇒ le righe di questo telefono con la nota, mai un conto vuoto che sembri pagato. */
 const CC_POLL_MS = 20000;
 let CC_POLL = null, CC_VOLO = null;
-const ccChiave = () => (S.salaOn && LLAVE_SALA) || cuentaLeer();   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55
+/* v0.10.107 (🎛 V35 02-dic «③ È IL CASO ⓐ» + «PRESA LA FORMA DI 💵: IL PAGADO»; prova vera sulla 200 dal QR di Wilbert): la llave della sala viveva
+   solo nel # del QR e si perdeva nel salto a Fintoc. pxPaga la salva in sessionStorage con chiave PER CONTO (`pinsita_pxsala_<L>_<conto_id>`) e un
+   tetto di 2 h; pxRitorno la riprende solo per il conto del segno. Serve solo a RILEGGERE il conto: il timbro lo decide `pagado_por_ti` del bordo. */
+const PXSALA_K = (cid) => 'pinsita_pxsala_' + LOCAL + '_' + cid, PXSALA_TETTO_MS = 2 * 3600000;
+let LLAVE_RIT = null;
+const ccChiave = () => (S.salaOn && (LLAVE_SALA || (LLAVE_RIT && LLAVE_RIT.sala ? LLAVE_RIT : null))) || cuentaLeer() ||
+  (LLAVE_RIT && !LLAVE_RIT.sala ? LLAVE_RIT : null);   // v0.10.107: la llave del telefono, tenuta in memoria dal ritorno, anche dopo che il conto chiuso la fa dimenticare
+/* v0.10.107: lo uid del pago del ritorno, SOLO per il suo conto: il bordo risponde `pagado_por_ti` (⚙️ «IL CAMPO È pagado_por_ti IN /cuentaConto») */
+const pxUidPer = (cid) => { const r = S.px && S.px.ritorno; return r && !r.cancelado && r.uid && String(r.conto_id) === String(cid) ? String(r.uid) : ''; };
+const pxPorTi = (r) => (r && r.pagado_por_ti === true ? true : r && r.pagado_por_ti === false ? false : undefined);   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55
 function ccVisibile(cons) {
   if (!MESA) return false;
   if (pagoMesaOn()) return cons > 0;   // pago acceso: identico alla v0.10.24 (R3 di 💵 EL GIRO)
@@ -2042,7 +2061,7 @@ async function ccLeggi() {
     try {
       const res = await fetch(BORDO + '/cuentaConto/' + encodeURIComponent(LOCAL), { method: 'POST', cache: 'no-store', signal: ctrl.signal,
         headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Borde-Token': TOKEN_LETTURA },
-        body: JSON.stringify({ conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: MESA }) });
+        body: JSON.stringify(Object.assign({ conto_id: k.id, conto_llave: k.llave, dispositivo_id: dispositivo(), mesa: MESA }, pxUidPer(k.id) ? { uid_pago: pxUidPer(k.id) } : {})) });
       st = res.status; r = await res.json().catch(() => null);
     } catch (e) { r = null; } finally { clearTimeout(tid); }
     tempo('/cuentaConto' + (st ? ' ' + st : ' ✗'), performance.now() - tT, r && r.t_ms);
@@ -2054,7 +2073,7 @@ async function ccLeggi() {
        Conto MORTO (pagado, anulado…) ⇒ `{ ok, cerrada }` senza righe, PRIMA di leggere PG. Conto VIVO senza pedidos in PG (`sin_pedidos`:
        appena aperto dall'embajador) ⇒ `{ ok, cerrada, mesa, total: 0, items: [] }`. Il secondo NON è chiuso: si legge come un conto vuoto
        («Todavía no hay pedidos en esta cuenta»). «se cerró» solo se il bordo non manda le righe. Forma fissata col ⚙️ ARQ in bacheca. */
-    if (r.ok === true && r.cerrada && !Array.isArray(r.items)) { S.cuentaMesa = { cerrada: true, righe: [], ts: Date.now() }; S.ccNota = '';
+    if (r.ok === true && r.cerrada && !Array.isArray(r.items)) { S.cuentaMesa = { cerrada: true, righe: [], ts: Date.now(), pagadoPorTi: pxPorTi(r) }; S.ccNota = '';
       /* v0.10.38 (prova di Alberto 16-nov, bacheca «L ICONA DEL CONTO RESTA SU UN CONTO CHIUSO»): il conto è morto (pagado, anulado…) ⇒ la sua
          llave non serve più a niente: il telefono la dimentica, come fa già su `llave_muerta`. Il prossimo pedido parte senza llave (v0.10.34). */
       if ((cuentaLeer() || {}).id === k.id) cuentaOlvidar(); return; }
@@ -2065,7 +2084,7 @@ async function ccLeggi() {
       S.cuentaMesa = { righe: r.items.map((it) => ({ nome: String(it.n || ''), q: Number(it.q) || 0, pr: Number(it.pu) || 0 })),
         mesa: /^[A-Za-z0-9 _-]{1,12}$/.test(String(r.mesa == null ? '' : r.mesa).trim()) ? String(r.mesa).trim() : '',   // v0.10.32: la mesa del conto, dal bordo
         total: Number(r.total) || 0, pagado: Number(r.pagado) || 0, resta: r.resta === null || r.resta === undefined ? null : Number(r.resta),
-        resta_ignota: !!r.resta_ignota || r.resta === null || r.resta === undefined, ts: Date.now() };
+        resta_ignota: !!r.resta_ignota || r.resta === null || r.resta === undefined, ts: Date.now(), pagadoPorTi: pxPorTi(r) };
       if (S.cuentaMesa.mesa) cuentaMesaNota(S.cuentaMesa.mesa);
       S.ccNota = ''; return;
     }
@@ -2075,9 +2094,12 @@ async function ccLeggi() {
 }
 async function ccGiro() { await ccLeggi(); pxRitornoFatto(); if (!scrivendo()) pinta(); }
 /* v0.10.56: il conto si è chiuso dopo il ritorno da Fintoc ⇒ il segno del ritorno non serve più (un ricarico non ridice «confirmando») */
-function pxRitornoFatto() { if (S.px && S.px.ritorno && S.cuentaMesa && S.cuentaMesa.cerrada) { try { sessionStorage.removeItem(PX_K()); } catch (e) { /* niente */ }
+/* v0.10.107: «fatto» = il bordo ha detto che il pago è di questo checkout (`pagado_por_ti` true), oppure il conto è morto (con o senza il pago) */
+function pxRitornoFatto() { const m = S.cuentaMesa, r = S.px && S.px.ritorno;
+  if (!r || !m || !(m.cerrada || m.pagadoPorTi === true)) return;
+  try { sessionStorage.removeItem(PX_K()); sessionStorage.removeItem(PXSALA_K(r.conto_id)); } catch (e) { /* niente */ }
   if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); }   // v0.10.104
-  if (S.px.ritorno.mio && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } } }   // v0.10.103 · il ponte ③: la leva è del bordo (404 = spenta)
+  if ((r.mio || r.salaRit) && m.pagadoPorTi === true && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } }   // v0.10.103 · il ponte ③ (404 = leva spenta) · v0.10.107: solo col pago confermato
 /* ═══ v0.10.102 · IL PONTE ③ DELLA BOLETA (🎛 17:49 «③ IL PONTE: SÌ, SCRIVILO ADESSO»; proposta ⚙️ 17:49 «OGGI NON ESISTE NIENTE DI WHATSAPP BUSINESS») ═══
    TAMPONE dichiarato (lo dice il 🎛): lo uccide il WhatsApp Business vero col template «boleta» approvato da Meta; la data si scrive quando Alberto ha
    fatto i passi 1-2 (app Meta, numero, token). Nel ¡Pagado!, quando il bordo ha emesso la boleta di QUEL pago, due bottoni: «Ver mi boleta (PDF)» e
@@ -2198,7 +2220,8 @@ async function pxLeve() {
     S.cartelOn = levaHa(f.cartel_entrada_on);
     S.qr2x1EsperaOn = levaHa(f.qr_2x1_espera_on); S.extrasSoltarOn = levaHa(f.s2x1_extras_soltar_on);   // v0.10.82 · D-593 / D-592
     S.correoOn = levaHa(f.px_correo_on);   // v0.10.101 · B (Alberto 29-nov): la casella della mail della boleta, leva del bordo che nasce spenta
-  } catch (e) { S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
+    S.medioOn = levaHa(f.px_medio_on);   // v0.10.107 · «¿Cómo pagas?» sul vero (opzione A di Alberto), leva del bordo PX_MEDIO_ON che nasce ""
+  } catch (e) { S.medioOn = false; S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
 /* ═══ v0.10.101 · B · LA BOLETA PER MAIL DAL PAGO EXPRESS (🎛 17:36 «DECISO DA ALBERTO: A STASERA, B»; contratto ⚙️ 17:39 «IL CONTRATTO DEL CAMPO MAIL») ═══
@@ -2228,7 +2251,12 @@ function pxHTML(m) {
   const px = S.px || {};
   if (px.ritorno && px.ritorno.cancelado) px.msg = px.msg || 'Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.';   // pay: cancel_url = &pe=no
   else if (px.ritorno) {
-    const ok = m && m.cerrada && px.ritorno.mio;
+    /* v0.10.107 (🎛 V35 02-dic «PRESA LA FORMA DI 💵»: «cerrada» non vuol dire «pagata da te»): il timbro SOLO con `pagado_por_ti === true` del bordo,
+       che lo dice quando il pago di QUESTO checkout è scritto. Sui due cammini: il telefono che ha ordinato (`mio`) e il QR del garzón (`salaRit`).
+       Conto morto con `pagado_por_ti === false` (efectivo, traspaso, sin pago, Fintoc abbandonato) ⇒ «Esta cuenta ya se cerró», neutro, mai PAGADO. */
+    const ok = !!(m && m.pagadoPorTi === true && (px.ritorno.mio || px.ritorno.salaRit));
+    if (!ok && m && m.cerrada && m.pagadoPorTi === false) return '<div class="okv">ℹ️ <span>' +   // il foglio sopra dice già «Esta cuenta ya se cerró»
+      T('No vemos tu pago en esta cuenta. Si pagaste, muéstrale a tu garzón el comprobante de tu banco.') + '</span></div>';
     /* v0.10.93 (Alberto 29-nov, prova sulla 998: «riavere sulla precuenta pagata il timbro PAID / PAGADO che c'era prima»): il timbro del vecchio
        comprobante (`.stamp`, cuentaHTML) torna sul foglio «Tu cuenta», SOLO quando il bordo dice il conto chiuso e la llave è di questo telefono.
        «Confirmando…» (QR del garzón, llave persa col salto a Fintoc) non timbra: un timbro che anticipa il bordo direbbe pagato un pago non visto. */
@@ -2262,6 +2290,10 @@ function pxHTML(m) {
     (S.correoOn ? '<div class="xcor"><label for="pxCor">' + T('¿A qué correo te mandamos la boleta?') + '</label>' +
       '<div class="ckf"><input id="pxCor" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com" value="' + esc(pxCorreo()) + '" data-a="pxCorreo"' + (vola ? ' disabled' : '') + '></div>' +
       '<small id="pxCorNota"' + (px.corErr ? ' class="err"' : '') + '>' + (px.corErr ? T('Revisa el correo: así no podemos mandarte la boleta.') : T('Opcional: si lo dejas vacío, pagas igual.')) + '</small></div>' : '') +
+    // v0.10.107 · «¿Cómo pagas?» (opzione A di Alberto, mockup DEMO 20 del 04-nov dentro la colonna ① del 25-nov), solo a leva accesa
+    (S.medioOn ? '<div class="xmed" role="radiogroup" aria-label="' + esc(T('¿Cómo pagas?')) + '"><div class="prq" style="text-align:center">' + T('¿Cómo pagas?') + '</div>' +
+      '<div class="fpm on" role="radio" aria-checked="true"><span>🏦 ' + T('Transferencia bancaria') + '</span><span class="sp">✓</span></div>' +
+      '<div class="fpm dim" role="radio" aria-checked="false" aria-disabled="true"><span>💳 ' + T('Tarjeta de crédito o débito') + ' <small>· ' + T('pronto') + '</small></span></div></div>' : '') +
     '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : pxSub()) + '</span></button>' +
     msg + fiduciaHTML() + '</div>';
 }
@@ -2303,7 +2335,8 @@ async function pxPaga() {
     if (ses && typeof ses.redirect_url === 'string' && /^https:\/\//.test(ses.redirect_url)) {
       // v0.10.101 · B: della mail si ricorda solo la forma mascherata, e solo se pay l'ha accettata (`correo: "ok"`, contratto ⚙️)
       const corM = cor && ((j && j.correo) === 'ok' || (ses && ses.correo) === 'ok') ? correoMasc(cor) : '';
-      try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {}))); } catch (e) { /* il ritorno dirà solo «confirmando» */ }
+      try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {})));
+        if (k.sala) sessionStorage.setItem(PXSALA_K(k.id), JSON.stringify({ id: k.id, llave: k.llave, ts: Date.now() })); } catch (e) { /* il ritorno dirà solo «confirmando» */ }   // v0.10.107: la llave della sala passa il salto, per QUESTO conto, 2 h
       if (TEMPI) { try { sessionStorage.setItem(TEMPI_K + '_via', String(Date.now())); } catch (e) { /* niente */ } }   // v0.10.104: l'istante del salto a Fintoc
       location.href = ses.redirect_url; return;
     }
@@ -2328,6 +2361,14 @@ function pxRitorno() {
   if (!r || !(Date.now() - Number(r.ts) < 20 * 60000)) { try { sessionStorage.removeItem(PX_K()); } catch (e) { } return null; }
   r.mio = !!(r.mio && (cuentaLeer() || {}).id === r.conto_id);
   r.k = r.mio ? cuentaLeer() : null;   // v0.10.102: la llave del telefono SOLO in memoria, presa prima che il conto chiuso la faccia dimenticare (serve al ponte ③)
+  /* v0.10.107: la llave in memoria per rileggere il conto dopo il ritorno. Del telefono: la sua (il conto chiuso la fa dimenticare dal localStorage).
+     Della sala: SOLO quella salvata per QUESTO conto_id, ben formata e con meno di 2 h; altrimenti niente, e si dice «Confirmando…» come prima. */
+  r.salaRit = false;
+  if (r.mio && r.k) LLAVE_RIT = { id: String(r.k.id), llave: String(r.k.llave) };
+  else { let sl = null; try { sl = JSON.parse(sessionStorage.getItem(PXSALA_K(r.conto_id)) || 'null'); } catch (e) { sl = null; }
+    if (sl && String(sl.id) === String(r.conto_id) && Date.now() - Number(sl.ts) < PXSALA_TETTO_MS && /^[\w.:~-]{6,120}$/.test(String(sl.id)) && /^[\w.:~-]{6,300}$/.test(String(sl.llave || ''))) {
+      LLAVE_RIT = { id: String(sl.id), llave: String(sl.llave), sala: true }; r.salaRit = true; r.k = LLAVE_RIT; }
+    else { try { sessionStorage.removeItem(PXSALA_K(r.conto_id)); } catch (e) { /* niente */ } } }
   if (qs.get('pe') === 'no') { r.cancelado = true; try { sessionStorage.removeItem(PX_K()); } catch (e) { } }   // 🎛 BKP: il cancel_url di pay porta &pe=no
   return r;
 }
