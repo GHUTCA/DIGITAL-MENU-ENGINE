@@ -194,7 +194,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.6.1</div>
+  <div id="ver">admin v1.6.2</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -1035,7 +1035,7 @@ async function colManda(body){
   const j = r.j || {}; if (j.ok === true) return { ok:true };
   let t = COL_ERR[j.error] || j.error || ('Error ' + r.status); if (j.error === 'regla_invalida' && j.campo) t += ': ' + j.campo;
   if (j.error === 'pin_invalido') { esci(); pinMsg('Tu PIN cambió · vuelve a entrar', true); }
-  return { ok:false, t };
+  return { ok:false, t, error: j.error || '' };
 }
 async function colSalva(btn){
   colLeggi(); const n = K.nuova, e = [];
@@ -1049,12 +1049,17 @@ async function colSalva(btn){
   if (!!desde !== !!hasta) e.push('«Desde» y «Hasta» van juntos, o ninguno.');
   if (n.fd && n.fh && n.fh < n.fd) e.push('«Vale hasta» no puede ser antes de «Vale desde».');
   if (e.length) { K.err = e.join(' '); colPinta(); return; }
-  if (!n.uid) n.uid = uuid(); if (!n.id) n.id = uuid();
-  btn.disabled = true;
-  const out = await colManda({ verbo:'regla', regla_id: n.id, uid_gesto: n.uid, pin: SES.pin,
+  if (!n.id) n.id = uuid();
+  const corpo = { verbo:'regla', regla_id: n.id,
     quien: n.tipo === 'grupo' ? { tipo:'grupo', grupo: n.grupo || COL_GRUPOS[0] } : { tipo:'persona', nombre: n.nombre },
     que: n.que === 'tope' ? { tope } : { productos: n.prod.slice() }, max_por_dia: max,
-    cuando: { dias: n.dias.slice().sort(), desde: desde || null, hasta: hasta || null, fecha_desde: n.fd || null, fecha_hasta: n.fh || null } });
+    cuando: { dias: n.dias.slice().sort(), desde: desde || null, hasta: hasta || null, fecha_desde: n.fd || null, fecha_hasta: n.fh || null } };
+  /* v1.6.2 · K3 di 🍳: la uid_gesto si tiene SOLO per lo stesso contenuto (un dubbio di rete e poi «Guardar» uguale ⇒ «ya»); se il contenuto è
+     cambiato è un fatto nuovo ⇒ uid nuova. Prima: stessa uid con un corpo diverso ⇒ la porta di 🚚 rifiutava (409) e restava la regola vecchia. */
+  const firma = JSON.stringify(corpo);
+  if (!n.uid || n.firma !== firma) { n.uid = uuid(); n.firma = firma; }
+  btn.disabled = true;
+  const out = await colManda(Object.assign({ uid_gesto: n.uid, pin: SES.pin }, corpo));
   if (!out.ok) { K.err = out.t; btn.disabled = false; colPinta(); return; }
   K.nuova = null; K.err = ''; toast('ok', 'Regla guardada'); await colCarica();
 }
@@ -1069,8 +1074,13 @@ document.getElementById('colApp').addEventListener('click', async (ev) => {
   if (a === 'finNo') { K.fin = null; colPinta(); return; }
   if (a === 'finOk') { const m = ((document.getElementById('kf_motivo') || {}).value || '').trim();
     if (m.length < 3) { K.err = 'Escribe por qué termina.'; colPinta(); return; }
-    el.disabled = true; const out = await colManda({ verbo:'terminar', regla_id: k, motivo: m, uid_gesto: uuid(), pin: SES.pin });
+    /* v1.6.2 · ⓑ di 🍳: la stessa uid per la stessa regola e lo stesso motivo (un secondo click dopo un dubbio di rete ⇒ «ya», non 409) */
+    if (!K.finUid || K.finUid.k !== k || K.finUid.m !== m) K.finUid = { k, m, uid: uuid() };
+    el.disabled = true; const out = await colManda({ verbo:'terminar', regla_id: k, motivo: m, uid_gesto: K.finUid.uid, pin: SES.pin });
+    if (!out.ok && out.error === 'regla_invalida') { await colCarica();   // la porta dice «non vigente»: se la regola non c'è più, è già terminata
+      if (K.d && Array.isArray(K.d.reglas) && !K.d.reglas.some((g) => g.regla_id === k)) { K.fin = null; K.finUid = null; K.err = ''; toast('ok', 'Regla terminada'); colPinta(); return; } }
     if (!out.ok) { K.err = out.t; el.disabled = false; colPinta(); return; }
+    K.finUid = null;
     K.fin = null; K.err = ''; toast('ok', 'Regla terminada'); await colCarica(); return; }
   if (!K.nuova) return;
   colLeggi();
