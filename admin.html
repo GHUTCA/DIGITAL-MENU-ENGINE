@@ -584,8 +584,11 @@ const PROP_FILTRI = [['todo','Todo'],['menu','Menús'],['promo','Promos'],['bote
    Tetto vuoto = «Tope no escrito», mai 0 (brief, banco ⑤). Lo sconto non dipende mai dal tetto (D-602): la riga informa, non blocca. */
 const PROP_COL_DS = ['pct','categorias'];
 const propColS = (r) => (r && r.tipo === 'descuento_socio') ? PROP_COL_S.concat(PROP_COL_DS) : PROP_COL_S;
-const propCategorie = () => { const s = new Set(((P.d && Array.isArray(P.d.categorias)) ? P.d.categorias : []).map((c) => (c && c.codigo) || c));
-  PRODUCTS().forEach((p) => { if (p.categoria && p.categoria !== 'menu_contenitore') s.add(p.categoria); });
+/* bordo `fb12136`: il GET porta `categorias` = i codici di pinsita.categoria, e il trigger di 🚚 rifiuta ogni altro codice (pg_rechazo).
+   Quindi: con l'elenco del bordo si offrono SOLO quelle; le categorie della carta solo se il GET non lo porta (lettura caduta). */
+const propCategorie = () => { const delBordo = P.d && Array.isArray(P.d.categorias) && P.d.categorias.length;
+  const s = new Set((delBordo ? P.d.categorias : []).map((c) => (c && c.codigo) || c));
+  if (!delBordo) PRODUCTS().forEach((p) => { if (p.categoria && p.categoria !== 'menu_contenitore') s.add(p.categoria); });
   return [...s].filter((c) => /^[a-z0-9_]{2,40}$/.test(String(c))).sort((a, b) => String(a).localeCompare(String(b), 'es')); };
 function propSocioHTML(r, dis){
   const cats = propCategorie(), su = new Set(r.categorias || []);
@@ -604,7 +607,8 @@ const PROP_PERCHE_P = { agotado:'No disponible', non_si_vende:'No se vende hoy',
 const PROP_ERR = { apagado:'Aún no activo · solo lectura', ruta_apagada:'Aún no activo · solo lectura', token_invalido:'Sin acceso al servidor', pin_jl_requerido:'Escribe tu PIN', pin_jl_invalido:'PIN incorrecto · vuelve a entrar',
   pin_jl_bloqueado:'PIN bloqueado · espera', pin_jl_bloqueado_apparecchio:'PIN bloqueado · espera', firmante_no_autorizado:'Tu PIN no puede cambiar esto', version_cambiata:'Otro cambió esta propuesta · recargué',
   ya_existe:'Ya existe una propuesta con ese código', uid_reusado:'Error del panel · recarga la página', local_distinto:'Error del panel · recarga la página', fila_invalida:'Revisa los datos',
-  pg_no_responde:'Las propuestas no responden · reintenta', contenitore_sin_grupos:'Este menú aún no tiene sus opciones completas' };
+  pg_no_responde:'Las propuestas no responden · reintenta', contenitore_sin_grupos:'Este menú aún no tiene sus opciones completas',
+  pg_rechazo:'Una de las categorías no existe en el local · recarga', solo_para_descuento_socio:'Error del panel · recarga la página' };   // v1.5.0 · bordo fb12136
 const PROP_NUOVI = {
   evento:{ ico:'🎉', desc:'Una noche, un DJ, una fecha. Sale en el carrusel con su foto.', campi:(hoy)=>({ desde:'20:00', hasta:'23:59', fecha_desde:hoy, fecha_hasta:hoy, prioridad:1 }) },
   multiplo:{ ico:'🍸', desc:'Paga 1, lleva 2 en los productos que elijas, en su horario.', campi:()=>({ desde:'16:00', hasta:'20:00', multiplo:{ paga:1, lleva:2 }, badge:'En 2x1 ahora' }) },
