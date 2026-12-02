@@ -187,12 +187,13 @@
 <section id="vApp" hidden>
   <header class="top"><div class="top-in">
     <div class="brand">Admin de la carta<small id="topLocal">BKS</small></div>
-    <nav class="tabs"><button class="tab on" data-tab="prop">Propuestas</button><button class="tab" data-tab="carta">Carta</button></nav>
+    <nav class="tabs"><button class="tab on" data-tab="prop">Propuestas</button><button class="tab" data-tab="carta">Carta</button><button class="tab" data-tab="col" id="tabCol" hidden>Colaciones</button></nav>
     <span class="who" id="who"></span>
     <button class="pbt peq" id="salir">Salir</button>
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
+  <main class="main" id="colApp" hidden></main>
   <div id="ver">admin v1.4.2</div>
 </section>
 
@@ -300,7 +301,8 @@ function entra(){
 function apriTab(t){
   TAB = t; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   document.getElementById('propApp').hidden = t !== 'prop'; document.getElementById('cartaApp').hidden = t !== 'carta';
-  if (t === 'prop') { propPinta(); propCarica(); } else { cartaPinta(); cartaCarica(); }
+  document.getElementById('colApp').hidden = t !== 'col';   // v1.6.0 · #17
+  if (t === 'prop') { propPinta(); propCarica(); } else if (t === 'col') { colPinta(); colCarica(); } else { cartaPinta(); cartaCarica(); }
 }
 document.querySelector('.tabs').addEventListener('click', (ev) => { const b = ev.target.closest('.tab'); if (b) apriTab(b.dataset.tab); });
 
@@ -350,6 +352,7 @@ async function cartaCarica(){
   if (r.j && r.j.ok === true && Array.isArray(r.j.productos)) { C.all = r.j.productos; C.list = C.all.filter((p) => p.activo !== false); C.at = Date.now(); C.stato = ''; }
   else C.stato = r.status === 0 ? 'red' : ((r.j && r.j.error) || 'http_' + r.status);
   if (TAB === 'carta') { cartaPinta(); if (C.list && !P.d && !P.busy && P.stato !== 'ruta') propCarica(); }   // v1.2.2: lo stato del Menú del día vuole lo strumento del JL · 🔴 ① di EL GIRO: solo a carta arrivata, sennò propCarica→cartaCarica è un anello
+  else if (TAB === 'col') { if (K.nuova) colLeggi(); if (!K.fin) colPinta(); }   // v1.6.0 · #17: i prodotti della carta per «qué»
   else if (P.d) propPinta();   // i nomi dei prodotti nelle propuestas
 }
 const vsHa = (p) => !!p && Object.prototype.hasOwnProperty.call(p, 'visible_sala');   // v1.3.8: il bordo porta il campo? (prima di AUT-1275 no: niente casella)
@@ -1022,6 +1025,141 @@ document.getElementById('propApp').addEventListener('input', (ev) => {   // v1.3
   for (let k = n - 1; k > Math.max(ult + 1, 0); k--) { const r = document.getElementById('pf_djd_' + d + '_' + k); const w = r && r.closest('[data-djrow]'); if (w) w.remove(); }
 });
 document.getElementById('propApp').addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('cd')) { ev.preventDefault(); ev.target.click(); } });
+
+/* ═══ admin v1.6.0 · #17 LA SCHEDA «COLACIONES» (Alberto 27-nov: «un'interfaccia in cui definire chi, cosa e quando; autorizza ALE o io») ═══
+   Contratto: `4_CANTIERE_MENU/CONTRATTO_SCHEDA_COLACIONES_28NOV2026.md` + le rotte di ⚙️ (bacheca 27-nov 19:2x «SÌ, LUN 30»):
+     GET  /colacionesAdmin/<L>  ⇒ {ok, firmantes, reglas:[{regla_id, quien:{tipo,nombre|grupo}, que:{productos:[{id,nombre}], tope}, max_por_dia,
+                                  cuando:{dias, desde, hasta, fecha_desde, fecha_hasta}, firmado_por, ts}], grupos?, personas?}
+     POST /colacionesAdmin/<L>  {verbo:'regla'|'terminar', regla_id, quien, que, max_por_dia, cuando, motivo, uid_gesto, pin}
+   I nomi del vivo di 🚚 (bacheca «LA TABELLA DELLE COLACIONES C'È GIÀ»): `dias` 1 = lunes … 7 = domingo, «todos» = 1..7 · `max_por_dia` 1-5 (di base 1)
+   · gruppi `personal` · `bailarina` · `dj` · «modificare» = una regla nuova con lo stesso `regla_id` · `terminar` col `motivo`.
+   Leva del bordo `colacion_regla_on` (/salud): spenta ⇒ la scheda non c'è, l'admin è la v1.3.9. Firma solo ALE o Alberto: lo decide il bordo sul PIN. */
+const K = { on:false, d:null, stato:'', busy:false, nuova:null, fin:null, err:'' };
+const COL_DIAS = [[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],[7,'Dom']];
+const COL_GRUPOS = ['personal','bailarina','dj'];
+const COL_GRUPO_N = { personal:'Personal', bailarina:'Bailarinas', dj:'DJ' };
+const COL_ERR = { pin_invalido:'PIN incorrecto · vuelve a entrar', pin_no_autorizado:'Solo ALE o Alberto pueden firmar una colación', pin_bloqueado:'PIN bloqueado · espera',
+  regla_invalida:'Revisa la regla', ruta_apagada:'Las colaciones aún no están activas', pg_no_responde:'Las colaciones no responden · reintenta' };
+(async () => { try { const r = await fetch(BORDE + '/salud', { cache:'no-store' }); const j = await r.json(); const v = String((((j && j.flags) || {}).colacion_regla_on) || '').trim().toUpperCase();
+  K.on = !!v && v !== '0' && v !== 'FALSE' && (v === '1' || v === 'TRUE' || v.split(',').map((x) => x.trim()).includes(LOCAL));
+  document.getElementById('tabCol').hidden = !K.on; } catch (e) { K.on = false; } })();
+async function colCarica(){
+  if (K.busy) return; K.busy = true;
+  const r = await api('/colacionesAdmin/' + encodeURIComponent(LOCAL), { method:'GET' }, 6000);
+  K.busy = false;
+  if (r.j && r.j.ok === true && Array.isArray(r.j.reglas)) { K.d = r.j; K.stato = ''; }
+  else K.stato = r.status === 404 || (r.j && r.j.error === 'ruta_apagada') ? 'ruta_apagada' : r.red ? 'red' : ((r.j && r.j.error) || ('http_' + r.status));
+  if (!C.list && !C.busy) cartaCarica();   // i nomi dei prodotti per «qué»
+  if (TAB === 'col' && !K.nuova && !K.fin) colPinta();
+}
+const colDiasTxt = (d) => { const a = (Array.isArray(d) ? d : []).map(Number).sort(); return a.length === 7 || !a.length ? 'todos los días' : a.map((x) => (COL_DIAS.find((y) => y[0] === x) || [0,'?'])[1]).join(' '); };
+function colRigaTxt(g){
+  const q = g.quien || {}, c = g.cuando || {}, w = g.que || {};
+  const chi = q.tipo === 'grupo' ? (COL_GRUPO_N[q.grupo] || q.grupo || '—') : (q.nombre || '—');
+  const cosa = Array.isArray(w.productos) && w.productos.length ? w.productos.map((p) => (p && p.nombre) || nome(p && p.id || p)).join(' / ') : (w.tope ? 'hasta ' + clp(w.tope) : '—');
+  const ore = c.desde || c.hasta ? ' ' + (hhShow(c.desde) || '…') + '–' + (hhShow(c.hasta) || '…') : '';
+  const vig = c.fecha_desde || c.fecha_hasta ? ' · del ' + (c.fecha_desde || '…') + ' al ' + (c.fecha_hasta || 'sin fin') : '';
+  return { chi, cosa: (g.max_por_dia > 1 ? g.max_por_dia + ' al día · ' : '1 al día · ') + cosa, quando: colDiasTxt(c.dias) + ore + vig };
+}
+function colPinta(){
+  const app = document.getElementById('colApp'); if (!app) return;
+  if (!K.d) { app.innerHTML = K.stato ? '<div class="pban err">No pude leer las colaciones (' + esc(COL_ERR[K.stato] || K.stato) + '). <button class="pbt peq" data-ka="ricarica">Reintentar</button></div>' : '<div class="pbox">Cargando las colaciones…</div>'; return; }
+  const fir = Array.isArray(K.d.firmantes) && K.d.firmantes.length ? K.d.firmantes.join(' o ') : 'ALE o Alberto';
+  app.innerHTML = '<div class="ptop"><h1>Colaciones · ' + K.d.reglas.length + '</h1><div class="row"><button class="pbt peq" data-ka="ricarica">Recargar</button>' +
+      (K.nuova ? '' : '<button class="pbt pri" data-ka="nuova">+ Nueva regla</button>') + '</div></div>' +
+    '<div class="nota">Quién puede pedir colación, qué y cuándo. Firma solo ' + esc(fir) + ', con su PIN. La sala la pide solo a quien está en una regla.</div>' +
+    (K.stato ? '<div class="pban err">Lo que ves puede estar viejo: no pude recargar (' + esc(COL_ERR[K.stato] || K.stato) + ').</div>' : '') +
+    (K.err ? '<div class="perr">' + esc(K.err) + '</div>' : '') + (K.nuova ? colFormHTML() : '') +
+    (K.d.reglas.length ? K.d.reglas.map((g) => { const t = colRigaTxt(g), fin = K.fin === g.regla_id;
+      return '<div class="pbox" style="margin-top:8px"><div class="ptop"><div><b>' + esc(t.chi) + '</b><div>' + esc(t.cosa) + '</div><div class="nota">' + esc(t.quando) + ' · firmó ' + esc(g.firmado_por || '—') + '</div></div>' +
+        (fin ? '' : '<button class="pbt peq" data-ka="fin" data-k="' + esc(g.regla_id) + '">Terminar</button>') + '</div>' +
+        (fin ? '<div class="row" style="align-items:flex-end"><div class="fld" style="flex:1 1 220px"><label>¿Por qué termina?</label><input id="kf_motivo" maxlength="120" placeholder="ej. ya no trabaja con nosotros"></div>' +
+          '<button class="pbt pri peq" data-ka="finOk" data-k="' + esc(g.regla_id) + '">Terminar con mi PIN</button><button class="pbt peq" data-ka="finNo">Cancelar</button></div>' : '') + '</div>'; }).join('')
+      : '<div class="pbox vuoto" style="margin-top:8px">No hay reglas: hoy nadie puede pedir colación.</div>');
+}
+function colFormHTML(){
+  const n = K.nuova, grupos = Array.isArray(K.d.grupos) && K.d.grupos.length ? K.d.grupos : COL_GRUPOS;
+  const pers = Array.isArray(K.d.personas) ? K.d.personas : [];
+  const prod = PRODUCTS().filter((p) => p.categoria !== 'menu_contenitore').slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  return '<div class="pbox" style="margin-top:10px"><h2>Nueva regla</h2>' +
+    '<div class="fld"><label>Quién</label><div class="dsel"><button class="d' + (n.tipo === 'grupo' ? ' on' : '') + '" data-ka="tipo" data-k="grupo">Un grupo</button><button class="d' + (n.tipo === 'persona' ? ' on' : '') + '" data-ka="tipo" data-k="persona">Una persona</button></div></div>' +
+    (n.tipo === 'grupo' ? '<div class="fld"><label>Grupo</label><select id="kf_grupo">' + grupos.map((g) => '<option value="' + esc(g) + '"' + (n.grupo === g ? ' selected' : '') + '>' + esc(COL_GRUPO_N[g] || g) + '</option>').join('') + '</select></div>'
+      : '<div class="fld"><label>Nombre</label><input id="kf_nombre" maxlength="60" list="kfPers" value="' + esc(n.nombre || '') + '" placeholder="Nombre y apellido"><datalist id="kfPers">' + pers.map((p) => '<option value="' + esc(p.nombre || '') + '">').join('') + '</datalist></div>') +
+    '<div class="fld"><label>Qué</label><div class="dsel"><button class="d' + (n.que === 'productos' ? ' on' : '') + '" data-ka="que" data-k="productos">Productos de la carta</button><button class="d' + (n.que === 'tope' ? ' on' : '') + '" data-ka="que" data-k="tope">Hasta un monto</button></div></div>' +
+    (n.que === 'tope' ? '<div class="fld"><label>Monto máximo por colación ($)</label><input type="number" min="1" step="1" id="kf_tope" value="' + esc(n.tope || '') + '" style="width:140px"></div>'
+      : '<div class="fld"><label>Elige uno o más (' + (n.prod || []).length + ')</label><input id="kf_q" placeholder="Buscar en la carta…" value="' + esc(n.q || '') + '"><div class="dsel" id="kf_prod" style="max-height:220px;overflow:auto;margin-top:6px">' +
+        prod.filter((p) => !n.q || String(p.nombre).toLowerCase().includes(String(n.q).toLowerCase()) || (n.prod || []).includes(p.id_producto)).slice(0, 80)
+          .map((p) => '<button class="d' + ((n.prod || []).includes(p.id_producto) ? ' on' : '') + '" data-ka="prod" data-k="' + esc(p.id_producto) + '">' + esc(p.nombre) + '</button>').join('') + '</div></div>') +
+    '<div class="row"><div class="fld"><label>Cuántas al día por persona</label><input type="number" min="1" max="5" step="1" id="kf_max" value="' + esc(n.max || 1) + '" style="width:90px"></div></div>' +
+    '<div class="fld"><label>Días</label><div class="dsel" id="kf_dias">' + COL_DIAS.map(([k, t]) => '<button class="d' + (n.dias.includes(k) ? ' on' : '') + '" data-ka="dia" data-k="' + k + '">' + t + '</button>').join('') + '</div></div>' +
+    '<div class="row"><div class="fld"><label>Desde (hora)</label>' + hhInput('id="kf_desde"', n.desde || '', false) + '</div><div class="fld"><label>Hasta (hora)</label>' + hhInput('id="kf_hasta"', n.hasta || '', false) + '</div>' +
+      '<div class="fld"><label>Vale desde (fecha)</label><input type="date" id="kf_fd" value="' + esc(n.fd || '') + '"></div><div class="fld"><label>Vale hasta (fecha, opcional)</label><input type="date" id="kf_fh" value="' + esc(n.fh || '') + '"></div></div>' +
+    '<div class="nota">Horas de 24 h. Sin horas = todo el día operativo. Sin «vale hasta» = sin fin.</div>' +
+    '<div class="row" style="margin-top:8px"><button class="pbt pri" data-ka="salva">Guardar con mi PIN</button><button class="pbt" data-ka="annulla">Cancelar</button></div></div>';
+}
+function colLeggi(){   // il modulo nel suo stato (si rilegge prima di ridisegnare: niente si perde sotto le dita)
+  const n = K.nuova; if (!n) return; const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : undefined; };
+  if (v('kf_grupo') !== undefined) n.grupo = v('kf_grupo'); if (v('kf_nombre') !== undefined) n.nombre = v('kf_nombre');
+  if (v('kf_tope') !== undefined) n.tope = v('kf_tope'); if (v('kf_q') !== undefined) n.q = v('kf_q'); if (v('kf_max') !== undefined) n.max = v('kf_max');
+  if (v('kf_desde') !== undefined) n.desde = v('kf_desde'); if (v('kf_hasta') !== undefined) n.hasta = v('kf_hasta');
+  if (v('kf_fd') !== undefined) n.fd = v('kf_fd'); if (v('kf_fh') !== undefined) n.fh = v('kf_fh');
+}
+async function colManda(body){
+  let r = await post('/colacionesAdmin/' + encodeURIComponent(LOCAL), body, 10000);
+  if (r.status === 0) r = await post('/colacionesAdmin/' + encodeURIComponent(LOCAL), body, 10000);   // stesso corpo, stessa uid_gesto: il bordo risponde «ya»
+  if (r.status === 0) return { ok:false, t:'Las colaciones no respondieron · reintenta' };
+  const j = r.j || {}; if (j.ok === true) return { ok:true };
+  let t = COL_ERR[j.error] || j.error || ('Error ' + r.status); if (j.error === 'regla_invalida' && j.campo) t += ': ' + j.campo;
+  if (j.error === 'pin_invalido') { esci(); pinMsg('Tu PIN cambió · vuelve a entrar', true); }
+  return { ok:false, t };
+}
+async function colSalva(btn){
+  colLeggi(); const n = K.nuova, e = [];
+  const desde = hhNorm(n.desde), hasta = hhNorm(n.hasta), max = Number(n.max || 1), tope = Number(n.tope);
+  if (n.tipo === 'persona' && !(n.nombre && n.nombre.length >= 2)) e.push('Escribe el nombre de la persona.');
+  if (n.que === 'productos' && !(n.prod || []).length) e.push('Elige al menos un producto.');
+  if (n.que === 'tope' && !(Number.isInteger(tope) && tope > 0)) e.push('El monto va en pesos, sin decimales.');
+  if (!(Number.isInteger(max) && max >= 1 && max <= 5)) e.push('Por persona: de 1 a 5 al día.');
+  if (!n.dias.length) e.push('Elige al menos un día.');
+  if (desde === null || hasta === null) e.push('Las horas van en 24 h, como 12:00 o 16:30.');
+  if (!!desde !== !!hasta) e.push('«Desde» y «Hasta» van juntos, o ninguno.');
+  if (n.fd && n.fh && n.fh < n.fd) e.push('«Vale hasta» no puede ser antes de «Vale desde».');
+  if (e.length) { K.err = e.join(' '); colPinta(); return; }
+  if (!n.uid) n.uid = uuid(); if (!n.id) n.id = uuid();
+  btn.disabled = true;
+  const out = await colManda({ verbo:'regla', regla_id: n.id, uid_gesto: n.uid, pin: SES.pin,
+    quien: n.tipo === 'grupo' ? { tipo:'grupo', grupo: n.grupo || COL_GRUPOS[0] } : { tipo:'persona', nombre: n.nombre },
+    que: n.que === 'tope' ? { tope } : { productos: n.prod.slice() }, max_por_dia: max,
+    cuando: { dias: n.dias.slice().sort(), desde: desde || null, hasta: hasta || null, fecha_desde: n.fd || null, fecha_hasta: n.fh || null } });
+  if (!out.ok) { K.err = out.t; btn.disabled = false; colPinta(); return; }
+  K.nuova = null; K.err = ''; toast('ok', 'Regla guardada'); await colCarica();
+}
+document.getElementById('colApp').addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-ka]'); if (!el || el.disabled) return;
+  const a = el.dataset.ka, k = el.dataset.k;
+  if (a === 'ricarica') { colCarica(); return; }
+  if (a === 'nuova') { K.nuova = { tipo:'grupo', grupo:'personal', que:'productos', prod:[], dias:[1,2,3,4,5,6,7], max:1, fd: new Intl.DateTimeFormat('en-CA', { timeZone:'America/Santiago' }).format(new Date()) }; K.err = ''; colPinta(); return; }
+  if (a === 'annulla') { K.nuova = null; K.err = ''; colPinta(); return; }
+  if (a === 'salva') { await colSalva(el); return; }
+  if (a === 'fin') { K.fin = k; K.err = ''; colPinta(); return; }
+  if (a === 'finNo') { K.fin = null; colPinta(); return; }
+  if (a === 'finOk') { const m = ((document.getElementById('kf_motivo') || {}).value || '').trim();
+    if (m.length < 3) { K.err = 'Escribe por qué termina.'; colPinta(); return; }
+    el.disabled = true; const out = await colManda({ verbo:'terminar', regla_id: k, motivo: m, uid_gesto: uuid(), pin: SES.pin });
+    if (!out.ok) { K.err = out.t; el.disabled = false; colPinta(); return; }
+    K.fin = null; K.err = ''; toast('ok', 'Regla terminada'); await colCarica(); return; }
+  if (!K.nuova) return;
+  colLeggi();
+  if (a === 'tipo') K.nuova.tipo = k;
+  else if (a === 'que') K.nuova.que = k;
+  else if (a === 'dia') { const d = Number(k), i = K.nuova.dias.indexOf(d); if (i < 0) K.nuova.dias.push(d); else K.nuova.dias.splice(i, 1); }
+  else if (a === 'prod') { const i = K.nuova.prod.indexOf(k); if (i < 0) K.nuova.prod.push(k); else K.nuova.prod.splice(i, 1); }
+  colPinta();
+});
+document.getElementById('colApp').addEventListener('input', (ev) => {   // la ricerca filtra senza perdere il fuoco
+  if (ev.target.id !== 'kf_q' || !K.nuova) return; colLeggi(); const pos = ev.target.selectionStart; colPinta();
+  const q = document.getElementById('kf_q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) { /* niente */ } }
+});
 
 /* l'anteprima invecchia: ogni minuto si rilegge, mai sotto le dita di chi sta scrivendo */
 setInterval(() => {
