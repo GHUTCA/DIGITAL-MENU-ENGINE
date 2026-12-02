@@ -681,7 +681,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.104</div>
+<div class="ver" id="ver">menu v0.10.107</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1993,7 +1993,11 @@ function fiduciaHTML() {
    mai un totale indovinato; nessun conto ⇒ le righe di questo telefono con la nota, mai un conto vuoto che sembri pagato. */
 const CC_POLL_MS = 20000;
 let CC_POLL = null, CC_VOLO = null;
-const ccChiave = () => (S.salaOn && LLAVE_SALA) || cuentaLeer();   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55
+/* v0.10.107 (🎛 V35 02-dic «③ È IL CASO ⓐ», prova vera sulla 200 dal QR di Wilbert: niente PAGADO): la llave della sala viveva solo nel # del QR e
+   si perdeva nel salto a Fintoc. Ora pxPaga la mette nel segno del ritorno (sessionStorage, SOLO per quel conto, 20′ come il segno) e pxRitorno la
+   riprende qui. Il timbro resta legato a `/cuentaConto` = morto (v0.10.93): questa llave serve solo a RILEGGERE il conto, non timbra da sola. */
+let LLAVE_RIT = null;
+const ccChiave = () => (S.salaOn && (LLAVE_SALA || LLAVE_RIT)) || cuentaLeer();   // v0.10.56: per LEGGERE il conto (e pagarlo); i pedidos usano solo cuentaLeer(). La llave della sala vale solo con llave_sala_on del bordo: spenta ⇒ la v0.10.55
 function ccVisibile(cons) {
   if (!MESA) return false;
   if (pagoMesaOn()) return cons > 0;   // pago acceso: identico alla v0.10.24 (R3 di 💵 EL GIRO)
@@ -2077,7 +2081,7 @@ async function ccGiro() { await ccLeggi(); pxRitornoFatto(); if (!scrivendo()) p
 /* v0.10.56: il conto si è chiuso dopo il ritorno da Fintoc ⇒ il segno del ritorno non serve più (un ricarico non ridice «confirmando») */
 function pxRitornoFatto() { if (S.px && S.px.ritorno && S.cuentaMesa && S.cuentaMesa.cerrada) { try { sessionStorage.removeItem(PX_K()); } catch (e) { /* niente */ }
   if (TEMPI && !S.px.tempoPag) { S.px.tempoPag = true; tempo('ritorno → ¡Pagado! (desde que abrió la página)', performance.now()); }   // v0.10.104
-  if (S.px.ritorno.mio && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } } }   // v0.10.103 · il ponte ③: la leva è del bordo (404 = spenta)
+  if ((S.px.ritorno.mio || S.px.ritorno.salaRit) && !S.px.bolPedida) { S.px.bolPedida = true; pxBoletaEnlace(); } } }   // v0.10.103 · il ponte ③: la leva è del bordo (404 = spenta)
 /* ═══ v0.10.102 · IL PONTE ③ DELLA BOLETA (🎛 17:49 «③ IL PONTE: SÌ, SCRIVILO ADESSO»; proposta ⚙️ 17:49 «OGGI NON ESISTE NIENTE DI WHATSAPP BUSINESS») ═══
    TAMPONE dichiarato (lo dice il 🎛): lo uccide il WhatsApp Business vero col template «boleta» approvato da Meta; la data si scrive quando Alberto ha
    fatto i passi 1-2 (app Meta, numero, token). Nel ¡Pagado!, quando il bordo ha emesso la boleta di QUEL pago, due bottoni: «Ver mi boleta (PDF)» e
@@ -2228,7 +2232,7 @@ function pxHTML(m) {
   const px = S.px || {};
   if (px.ritorno && px.ritorno.cancelado) px.msg = px.msg || 'Pago cancelado. Puedes intentarlo de nuevo o pedir la cuenta a tu mesero.';   // pay: cancel_url = &pe=no
   else if (px.ritorno) {
-    const ok = m && m.cerrada && px.ritorno.mio;
+    const ok = m && m.cerrada && (px.ritorno.mio || px.ritorno.salaRit);   // v0.10.107: anche dal QR del garzón, sempre e solo col conto MORTO dal bordo
     /* v0.10.93 (Alberto 29-nov, prova sulla 998: «riavere sulla precuenta pagata il timbro PAID / PAGADO che c'era prima»): il timbro del vecchio
        comprobante (`.stamp`, cuentaHTML) torna sul foglio «Tu cuenta», SOLO quando il bordo dice il conto chiuso e la llave è di questo telefono.
        «Confirmando…» (QR del garzón, llave persa col salto a Fintoc) non timbra: un timbro che anticipa il bordo direbbe pagato un pago non visto. */
@@ -2303,7 +2307,8 @@ async function pxPaga() {
     if (ses && typeof ses.redirect_url === 'string' && /^https:\/\//.test(ses.redirect_url)) {
       // v0.10.101 · B: della mail si ricorda solo la forma mascherata, e solo se pay l'ha accettata (`correo: "ok"`, contratto ⚙️)
       const corM = cor && ((j && j.correo) === 'ok' || (ses && ses.correo) === 'ok') ? correoMasc(cor) : '';
-      try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {}))); } catch (e) { /* il ritorno dirà solo «confirmando» */ }
+      try { sessionStorage.setItem(PX_K(), JSON.stringify(Object.assign({ uid: S.px.uid, conto_id: k.id, mio: !k.sala, monto: Number(ses.monto) || 0, ts: Date.now() }, corM ? { correo: corM } : {},
+        k.sala ? { sala: { id: k.id, llave: k.llave } } : {}))); } catch (e) { /* il ritorno dirà solo «confirmando» */ }   // v0.10.107: la llave della sala passa il salto, solo per questo conto
       if (TEMPI) { try { sessionStorage.setItem(TEMPI_K + '_via', String(Date.now())); } catch (e) { /* niente */ } }   // v0.10.104: l'istante del salto a Fintoc
       location.href = ses.redirect_url; return;
     }
@@ -2328,6 +2333,10 @@ function pxRitorno() {
   if (!r || !(Date.now() - Number(r.ts) < 20 * 60000)) { try { sessionStorage.removeItem(PX_K()); } catch (e) { } return null; }
   r.mio = !!(r.mio && (cuentaLeer() || {}).id === r.conto_id);
   r.k = r.mio ? cuentaLeer() : null;   // v0.10.102: la llave del telefono SOLO in memoria, presa prima che il conto chiuso la faccia dimenticare (serve al ponte ③)
+  /* v0.10.107: pagato dal QR del garzón ⇒ la llave della sala torna dal segno, se è DI QUEL conto e ben formata. Resta in memoria per la vita della pagina */
+  const sl = r.sala; delete r.sala; r.salaRit = false;
+  if (!r.mio && sl && String(sl.id) === String(r.conto_id) && /^[\w.:~-]{6,120}$/.test(String(sl.id)) && /^[\w.:~-]{6,300}$/.test(String(sl.llave || ''))) {
+    LLAVE_RIT = { id: String(sl.id), llave: String(sl.llave), sala: true }; r.salaRit = true; r.k = LLAVE_RIT; }
   if (qs.get('pe') === 'no') { r.cancelado = true; try { sessionStorage.removeItem(PX_K()); } catch (e) { } }   // 🎛 BKP: il cancel_url di pay porta &pe=no
   return r;
 }
