@@ -590,13 +590,19 @@ const propCategorie = () => { const delBordo = P.d && Array.isArray(P.d.categori
   const s = new Set((delBordo ? P.d.categorias : []).map((c) => (c && c.codigo) || c));
   if (!delBordo) PRODUCTS().forEach((p) => { if (p.categoria && p.categoria !== 'menu_contenitore') s.add(p.categoria); });
   return [...s].filter((c) => /^[a-z0-9_]{2,40}$/.test(String(c))).sort((a, b) => String(a).localeCompare(String(b), 'es')); };
+/* 🎟 «UNA RIGA SOLA: LA DATA DI FINE» (02-dic, dallo studio Welcome Back: una promo scaduta il 12-ott ancora «Live» a dicembre):
+   una regola del socio ACCESA con `fecha_hasta` già passata (giorno di Santiago) si dice in rosso, sulla card e nella scheda. Non spegne niente da sola. */
+const propSocioScaduto = (r) => !!(r && r.tipo === 'descuento_socio' && r.activo && r.fecha_hasta &&
+  String(r.fecha_hasta).slice(0, 10) < new Intl.DateTimeFormat('en-CA', { timeZone:'America/Santiago' }).format(new Date()));
 function propSocioHTML(r, dis){
   const cats = propCategorie(), su = new Set(r.categorias || []);
   [...su].forEach((c) => { if (!cats.includes(c)) cats.push(c); });   // una categoria scritta che non è più in carta resta visibile (e si può togliere)
   const t = P.d && P.d.tope_socio;
   const topeH = !t ? '' : '<div class="nota" style="margin-top:8px"><b>Tope del mes</b> · ' + (t.tope == null || t.tope === '' ? 'Tope no escrito' : clp(t.tope)) +
     ' · usado ' + clp(t.usado) + (t.tope == null || t.tope === '' ? '' : ' · queda ' + clp(t.queda)) + '. <span>El descuento sigue aunque se pase el tope: solo avisa.</span></div>';
-  return '<div class="pbox" style="margin-top:12px"><div class="row"><div class="fld"><label>Descuento (%)</label><input type="number" min="1" max="90" step="1" id="pf_pct" value="' + esc(r.pct == null ? '' : r.pct) + '" style="width:110px"' + dis(false) + '></div></div>' +
+  return '<div class="pbox" style="margin-top:12px">' +
+    (propSocioScaduto(r) ? '<div class="perr" style="border:1px solid var(--accent);margin:0 0 10px">Esta regla terminó el ' + esc(String(r.fecha_hasta).slice(0, 10)) + ' y sigue encendida: apágala o cambia «Fecha hasta».</div>' : '') +
+    '<div class="row"><div class="fld"><label>Descuento (%)</label><input type="number" min="1" max="90" step="1" id="pf_pct" value="' + esc(r.pct == null ? '' : r.pct) + '" style="width:110px"' + dis(false) + '></div></div>' +
     '<div class="fld"><label>Categorías con descuento</label><div class="dsel" id="pf_cats">' + cats.map((c) => '<button class="d' + (su.has(c) ? ' on' : '') + '" data-pa="cat" data-k="' + esc(c) + '"' + dis(false) + '>' + esc(c) + '</button>').join('') + '</div>' +
     '<span class="nota">Solo productos a precio de carta: nunca un menú, un 2x1 ni un precio fijo. El descuento va a toda la mesa del socio.</span></div>' + topeH + '</div>';
 }
@@ -712,6 +718,7 @@ function propCards(){
       '<div class="ch"><div><div class="tp">' + esc(PROP_TIPO[r.tipo] || r.tipo) + esc(prezzo) + '</div><b>' + esc(r.nombre_visible) + '</b></div>' +
       '<button class="sw' + (r.activo ? ' on' : '') + '" data-pa="interr" data-k="' + esc(r.id_strumento) + '" aria-label="Encender o apagar" aria-pressed="' + !!r.activo + '"' + (scrive ? '' : ' disabled') + '></button></div>' +
       '<div class="fin">' + esc(propFinestraTxt(r)) + '</div>' + (grp ? '<span class="gr">dentro de ' + esc(grp) + '</span>' : '') +
+      (propSocioScaduto(r) ? '<div class="perr" style="border:1px solid var(--accent)">Terminó el ' + esc(String(r.fecha_hasta).slice(0, 10)) + ' y sigue encendida</div>' : '') +
       propStato(propAdesso(r.id_strumento)) +
       '<div class="cfoot"><span>' + (r.tipo === 'descuento_socio' ? esc((r.categorias || []).join(' · ') || 'sin categorías') : np ? np + ' producto' + (np > 1 ? 's' : '') : (['evento','escena','fondo'].includes(r.tipo) ? 'sin productos: se ve solo' : 'sin productos')) + '</span>' +
       (scrive ? '<span class="ord"><button data-pa="su" data-k="' + esc(r.id_strumento) + '" aria-label="Subir">↑</button><button data-pa="giu" data-k="' + esc(r.id_strumento) + '" aria-label="Bajar">↓</button></span>' : '') + '</div></div>';
