@@ -724,18 +724,22 @@ function propDjHTML(r, dis){
    Un menú (tipo `menu`) non mostra più una tabella sola con «Grupo»: mostra quattro scatole, una per `rol`, ognuna col suo «Agregar» che nasce col
    rol della scatola (prima nasceva sempre `fondo`). Il select del rol resta su ogni riga, per spostare un plato di scatola. Le parti con rol vuoto
    o sconosciuto stanno in una quinta scatola «Sin sección», che c'è solo se non è vuota.
-   Avviso per scatola: con prodotti ma nessuno che si vende adesso ⇒ quella domanda resta senza opzioni e il bordo rifiuta il menú
-   (`contenitore_sin_grupos`, r.639). Lo dice PRIMA del cliente.
+   Avviso per scatola: con prodotti ma nessuno che si vende adesso ⇒ quella domanda resta senza opzioni e il bordo tiene il menú invisibile
+   (`gruppo_senza_opzioni:<rol>`, strumenti.js r.234-236). Lo dice PRIMA del cliente. 🍳 D1: SOLO se il bordo ha valutato le parti: con il menú
+   spento, fuori orario, fuori data o non di oggi il bordo salta il loop delle parti (strumenti.js r.189-200) e 0 vendibili non vuol dire niente ⇒ una riga neutra.
    Il checkbox «Sin postre» si vede ma è spento: l'opzione senza prodotto vive in `mod_opcion` e il verbo del bordo per scriverla non c'è ancora (⚙️, #74).
    Cosa NON fa ancora: l'anteprima del cliente (dopo la vista di ⚙️). Dichiarato in bacheca. */
 const PROP_SEZ = [['entrada', 'Entradas', '🥟'], ['bebida', 'Líquidos', '🍷'], ['fondo', 'Sólidos · fondo', '🍝'], ['postre', 'Postre', '🍰']];
-function propSezioniHTML(parti, sp, dis, disB, ger, leva){
+const PROP_NON_VALUTA = ['spento', 'apagado_jl', 'grupo_spento', 'non_oggi', 'fuori_data', 'fuori_orario'];
+const PROP_ROL_ES = { '':'—', entrada:'Entrada', bebida:'Líquido', fondo:'Fondo', postre:'Postre' };
+function propSezioniHTML(parti, sp, dis, disB, ger, leva, s){
+  const base = String((s && s.perche) || '').split(':')[0], valutate = !!(s && s.id) && PROP_NON_VALUTA.indexOf(base) < 0;
   /* «sin foto» (⚙️ «#74, IL DISEGNO DEL BORDO» ⓐ: `imagen_url` in /cartaAdmin, ramo 6b6cfd9). Solo se il bordo manda il campo: col bordo di oggi
      la chiave non c'è e il segno non compare (mai un «sin foto» falso). */
   const senzaFoto = (id) => { const pc = PRODUCTS().find((x) => x.id_producto === id); return !!(pc && Object.prototype.hasOwnProperty.call(pc, 'imagen_url') && !String(pc.imagen_url || '').trim()); };
   const riga = (p) => { const v = sp[p.id_producto];
     return '<div class="pt"><span class="pn" title="' + esc(p.id_producto) + '">' + esc(nome(p.id_producto)) + (senzaFoto(p.id_producto) ? ' <span class="nofoto">sin foto</span>' : '') + '</span>' +
-      '<select data-pp="' + esc(p.id_producto) + '" data-pf="rol"' + dis(false) + '>' + ['','entrada','bebida','fondo','postre'].map((x) => '<option' + ((p.rol || '') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>' +
+      '<select data-pp="' + esc(p.id_producto) + '" data-pf="rol"' + dis(false) + '>' + ['','entrada','bebida','fondo','postre'].map((x) => '<option value="' + x + '"' + ((p.rol || '') === x ? ' selected' : '') + '>' + PROP_ROL_ES[x] + '</option>').join('') + '</select>' +
       hhInput('data-pp="' + esc(p.id_producto) + '" data-pf="desde"', p.desde, disB(true)) + hhInput('data-pp="' + esc(p.id_producto) + '" data-pf="hasta"', p.hasta, disB(true)) +
       '<span class="pv ' + (v && v.vende ? 'si">✓ se vende' : 'no">' + esc(v ? (PROP_PERCHE_P[v.perche] || v.perche || '—') : '—')) + '</span>' +
       (ger && leva ? '<button class="pbt peq" data-pa="ptogli" data-k="' + esc(p.id_producto) + '">Quitar</button>' : '<span></span>') + '</div>'; };
@@ -743,12 +747,13 @@ function propSezioniHTML(parti, sp, dis, disB, ger, leva){
   const noti = PROP_SEZ.map((s) => s[0]);
   const scatola = (rol, tit, ico, ps) => {
     const vendono = ps.filter((p) => { const v = sp[p.id_producto]; return v && v.vende; }).length;
-    const avv = ps.length && !vendono ? '<div class="perr" style="margin:6px 0 0">Ninguno de estos se vende ahora: sin esta sección el menú no aparece en el QR.</div>' : '';
+    const avv = !ps.length || vendono ? '' : valutate ? '<div class="perr" style="margin:6px 0 0">Ninguno de estos se vende ahora: sin esta sección el menú no aparece en el QR.</div>'
+      : '<div class="nota" style="margin:6px 0 0">El menú no está en su horario ahora: no se puede revisar si estos se venden.</div>';
     const senza = !rol && ps.length ? '<div class="perr" style="margin:6px 0 0">Estos no salen en ninguna pregunta del menú: elige su sección.</div>' : '';
     const vuota = !ps.length && rol ?'<div class="nota" style="margin:4px 0">Sin productos: el cliente no ve esta pregunta.</div>' : '';
     const sinPostre = rol === 'postre' ? '<label class="nota" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" disabled> «Sin postre» como opción · pronto: todavía no se cambia desde aquí</label>' : '';
     const add = ger && leva && rol ? '<div class="add"><input list="propCartaL" id="pf_add_' + rol + '" placeholder="Agregar a ' + esc(tit) + '…"><button class="pbt peq" data-pa="pagg" data-rol="' + rol + '">Agregar</button></div>' : '';
-    return '<div class="sez"><h3>' + ico + ' ' + esc(tit) + ' <span class="nota">· ' + ps.length + (ps.length ? ' · ' + vendono + ' se vende' + (vendono === 1 ? '' : 'n') + ' ahora' : '') + '</span></h3>' +
+    return '<div class="sez"><h3>' + ico + ' ' + esc(tit) + ' <span class="nota">· ' + ps.length + (ps.length && valutate ? ' · ' + vendono + ' se vende' + (vendono === 1 ? '' : 'n') + ' ahora' : '') + '</span></h3>' +
       (ps.length ? '<div class="ptw"><div>' + testa + ps.map(riga).join('') + '</div></div>' : vuota) + (rol ? avv : senza) + sinPostre + add + '</div>'; };
   const altre = parti.filter((p) => noti.indexOf(p.rol || '') < 0);
   return '<h2 style="margin-top:12px">Lo que elige el cliente · ' + parti.length + ' producto' + (parti.length === 1 ? '' : 's') + '</h2>' +
@@ -793,7 +798,7 @@ function propDettaglio(){
       (['evento','escena'].includes(r.tipo) ? '<div class="fld"><label>Video (enlace, opcional · la imagen es su portada)</label><input id="pf_vid" value="' + esc(md.video || '') + '"' + dis(false) + '></div>' +
         '<div class="fld"><label>Orden en el carrusel (1 = primero)</label><input type="number" min="1" id="pf_orden" value="' + esc(r.orden == null ? '' : r.orden) + '" style="width:110px"' + dis(false) + '></div>' : '') +
     '</div></div>' + (r.tipo === 'evento' ? propDjHTML(r, dis) : '') +
-    (conRol ? propSezioniHTML(parti, sp, dis, disB, ger, leva) : (['evento','escena','fondo'].includes(r.tipo) && !parti.length ? '' :
+    (conRol ? propSezioniHTML(parti, sp, dis, disB, ger, leva, propAdesso(r.id_strumento)) : (['evento','escena','fondo'].includes(r.tipo) && !parti.length ? '' :
     '<h2 style="margin-top:12px">Productos · ' + parti.length + '</h2><div class="ptw"><div>' +
       '<div class="pt h"><span>Producto</span><span>' + (conRol ? 'Grupo' : conPrezzo ? 'Precio' : 'Carta') + '</span><span>Desde</span><span>Hasta</span><span>Ahora</span><span></span></div>' +
       parti.map((p) => { const v = sp[p.id_producto], pc = PRODUCTS().find((x) => x.id_producto === p.id_producto);
