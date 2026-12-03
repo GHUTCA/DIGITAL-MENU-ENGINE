@@ -193,7 +193,7 @@
   </div></header>
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
-  <div id="ver">admin v1.4.1</div>
+  <div id="ver">admin v1.4.2</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -856,7 +856,13 @@ const IMG_W = 541, IMG_H = 807, IMG_MAX = 400 * 1024;
 const IMG_UP = { on: false, file: null, blob: null, url: '', uid: '', id: '' };
 const IMG_ERR = { tipo_no_webp:'El servidor no recibió un webp.', pesa_mucho:'La imagen pesa más de 400 KB.', medidas_no_validas:'La imagen no tiene la medida de la vitrina (541×807).',
   ruta_apagada:'La subida de imágenes aún no está activa.', uid_reusado:'Esa subida ya se usó con otra imagen: elige la imagen de nuevo.',
-  r2_no_configurado:'El servidor todavía no tiene dónde guardar imágenes.', firmante_no_autorizado:'Solo el gerente puede subir imágenes.', uid_invalida:'Error del panel · recarga la página', id_invalido:'Error del panel · recarga la página' };
+  r2_no_configurado:'El servidor todavía no tiene dónde guardar imágenes.', firmante_no_autorizado:'Solo el gerente puede subir imágenes.', uid_invalida:'Error del panel · recarga la página', id_invalido:'Error del panel · recarga la página',
+  /* admin v1.4.2 · 🍳 A6b «#9 SUBIR IMAGEN: IL BORDO 9f8e531 È 🟢»: i codici che la rotta /imagenAdmin restituisce davvero (index.js _imagenAdminFirma e rotta),
+     prima arrivavano crudi al gerente. pin_bloqueado aggiunge i secondi da `faltan_s` in imgUpRisposta. */
+  pin_invalido:'PIN incorrecto.', pin_requerido:'Escribe tu PIN.', pin_bloqueado:'Demasiados PIN incorrectos: espera un momento y vuelve a intentar.',
+  rate_limit:'Demasiados intentos seguidos: espera un minuto.', r2_no_responde:'El servidor no pudo guardar la imagen · reintenta.',
+  firma_no_disponible:'El servidor no pudo revisar tu PIN · reintenta.', pin_jl_no_al_bordo:'El servidor todavía no tiene los PIN · avisa a soporte.',
+  token_invalido:'Error del panel · recarga la página', local_desconocido:'Error del panel · recarga la página', metodo:'Error del panel · recarga la página' };
 /* bordo `9f8e531` (⚙️ «#9: LA ROTTA DEL BORDO È SUL RAMO»): carica chi ha `puede.propuestas_crear` da /adminLogin, la stessa regola del bordo.
    Il tetto 400·1024 = 409.600 byte e le misure 541×807 esatte combaciano già col bordo. */
 const imgPuede = () => !!(SES && SES.puede && SES.puede.propuestas_crear);
@@ -898,7 +904,8 @@ async function imgSubir(btn){
     imgUpReset(); imgUpPinta(''); toast('ok', 'Imagen subida · falta «Guardar versión»'); return;
   }
   let t = r.status === 0 ? 'No respondió · reintenta' : (IMG_ERR[j.error] || PROP_ERR[j.error] || j.error || ('Error ' + r.status));
-  if (j.error === 'medidas_no_validas' && j.ancho && j.alto) t += ' (' + j.ancho + '×' + j.alto + ')';
+  if (j.error === 'medidas_no_validas' && j.w && j.h) t += ' (' + j.w + '×' + j.h + ')';   // admin v1.4.2 · 🍳 A6c: il bordo manda w/h (imagen_admin.js r.60), non ancho/alto
+  if (j.error === 'pin_bloqueado' && Number(j.faltan_s) > 0) t = 'Demasiados PIN incorrectos: espera ' + Math.ceil(Number(j.faltan_s)) + ' s y vuelve a intentar.';
   if (j.error === 'uid_reusado') IMG_UP.uid = uuid();
   imgUpPinta(t);
 }
