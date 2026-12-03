@@ -561,10 +561,15 @@ button{font-family:inherit}
 .pgx .okv{background:var(--card);color:var(--txt)}
 .pgx .okv span{color:var(--suave)}
 .pgx .fpm.dim{opacity:1;background:var(--sup)}
-/* v0.10.107 · «¿Cómo pagas?» nel blocco ⚡: una scelta che si vede, non un passo in più (transferencia già scelta, tarjeta grigia «pronto», nessuna delle due si tocca) */
-.xmed .fpm{cursor:default;padding:11px 12px;font-size:14px;margin-top:6px}
-.xmed .fpm.on{border-color:var(--acc,#c8763a);box-shadow:inset 0 0 0 1px var(--acc,#c8763a)}
-.pgx .xmed .fpm.dim{opacity:.5}
+/* v0.10.109 · D-630 «¿Cómo pagas?» opzione A (Alberto, 🎛 02-dic 11:58): il medio si vede prima del bottone. Si legge, non si tocca: oggi c'è un medio solo.
+   Sostituisce il blocco di v0.10.107 (var(--acc) rame con hex di riserva): l'accento è l'oro, norma v2, solo variabili */
+.xmed{margin-top:10px;text-align:left}
+.xmed .xmq{font-size:14px;font-weight:800;color:var(--txt);margin-bottom:6px}
+.xmed .xmo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--linea2);background:var(--card);font-size:14px;font-weight:700;color:var(--txt);margin-top:6px}
+.xmed .xmo.on{border:2px solid var(--oro)}
+.xmed .xmo.on b{color:var(--oro);font-size:16px}
+.xmed .xmo.off{opacity:.55}
+.xmed .xmo.off small{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
 .pgx .rqq button,.pgx .rstp .rdiv{background:#EFE5D2;border:1.5px solid #CDBFA8;border-radius:5px;padding:4px 8px;text-decoration:none;color:#2A2118;font-size:12px}
 .pgx .rprop button{background:#FFFDF7}
 .pgx .rprop button.on{background:#2A2118}
@@ -685,7 +690,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.108</div>
+<div class="ver" id="ver">menu v0.10.109</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -2237,6 +2242,14 @@ const correoMasc = (s) => { const t = String(s || '').trim(), i = t.indexOf('@')
 const pxCorreo = () => String((S.px && S.px.correo) || '').trim();
 /* v0.10.96 · il sottotitolo dei bottoni del Pago Express: ciò che c'è oggi in chiaro, le carte fra parentesi e più piccole (Alberto 29-nov) */
 const pxSub = () => T('Habilitado: Transferencia bancaria') + ' <small class="xsub">' + T('(tarjetas pronto)') + '</small>';
+/* v0.10.109 · D-630 «¿CÓMO PAGAS?» OPZIONE A (Alberto; 🎛 V35 02-dic 11:58 «GIÀ DECISA»): prima del bottone il cliente vede il medio.
+   🏦 Transferencia bancaria scelta (✓), 💳 Tarjeta grigia «pronto». NESSUNA delle due si tocca: oggi Fintoc ha un medio solo, e il pago che parte
+   è identico a quello di oggi (nessun campo nuovo verso pay). Solo con la leva del bordo `px_medio_on` accesa per il locale: a leva spenta il
+   blocco ⚡ è quello di oggi. Con la leva accesa il sottotitolo del bottone dice solo il medio scelto (le carte le dice già la riga grigia).
+   Sostituisce il blocco di v0.10.107 (stesse frasi, stessa leva): un solo «¿Cómo pagas?». */
+const pxMedioHTML = () => (S.medioOn ? '<div class="xmed" role="radiogroup" aria-label="' + esc(T('¿Cómo pagas?')) + '"><div class="xmq">' + T('¿Cómo pagas?') + '</div>' +
+  '<div class="xmo on" role="radio" aria-checked="true"><span>🏦 ' + T('Transferencia bancaria') + '</span><b>✓</b></div>' +
+  '<div class="xmo off" role="radio" aria-checked="false" aria-disabled="true"><span>💳 ' + T('Tarjeta de crédito o débito') + '</span><small>' + T('pronto') + '</small></div></div>' : '');
 /* v0.10.64 (🎛 «IL QR DELLA 999 MOSTRA IL CONTO DELLA 998», 25-nov): il Pago Express si offre SOLO su un conto letto adesso. Con «actualizando…»
    (`ccAgg` reintenta) il foglio mostra l'ultimo conto visto, che può essere già morto e pagato: lì non si paga. Fresco = esito del bordo < 30 s. */
 const PX_FRESCO_MS = 30000;
@@ -2292,11 +2305,8 @@ function pxHTML(m) {
     (S.correoOn ? '<div class="xcor"><label for="pxCor">' + T('¿A qué correo te mandamos la boleta?') + '</label>' +
       '<div class="ckf"><input id="pxCor" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com" value="' + esc(pxCorreo()) + '" data-a="pxCorreo"' + (vola ? ' disabled' : '') + '></div>' +
       '<small id="pxCorNota"' + (px.corErr ? ' class="err"' : '') + '>' + (px.corErr ? T('Revisa el correo: así no podemos mandarte la boleta.') : T('Opcional: si lo dejas vacío, pagas igual.')) + '</small></div>' : '') +
-    // v0.10.107 · «¿Cómo pagas?» (opzione A di Alberto, mockup DEMO 20 del 04-nov dentro la colonna ① del 25-nov), solo a leva accesa
-    (S.medioOn ? '<div class="xmed" role="radiogroup" aria-label="' + esc(T('¿Cómo pagas?')) + '"><div class="prq" style="text-align:center">' + T('¿Cómo pagas?') + '</div>' +
-      '<div class="fpm on" role="radio" aria-checked="true"><span>🏦 ' + T('Transferencia bancaria') + '</span><span class="sp">✓</span></div>' +
-      '<div class="fpm dim" role="radio" aria-checked="false" aria-disabled="true"><span>💳 ' + T('Tarjeta de crédito o débito') + ' <small>· ' + T('pronto') + '</small></span></div></div>' : '') +
-    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : pxSub()) + '</span></button>' +
+    pxMedioHTML() +
+    '<button class="envG xgo" data-a="pxPaga"' + (vola ? ' disabled' : '') + '><b>⚡ ' + T('PAGO EXPRESS') + ' · ' + clp(tot) + '</b><span>' + (leg ? T('actualizando…') : vola ? T('Abriendo el pago…') : S.medioOn ? T('Transferencia bancaria') : pxSub()) + '</span></button>' +
     msg + fiduciaHTML() + '</div>';
 }
 const pxErr = (j) => String((j && (j.motivo || j.error)) || '');
