@@ -140,6 +140,7 @@
   .add { display:flex; gap:6px; margin-top:8px; }
   .sez { border:1px solid var(--border-strong); border-radius:12px; padding:10px 12px; margin-top:10px; }   /* admin v1.6.3 · #74: una scatola per sezione del menú */
   .sez h3 { margin:0 0 6px; font-size:14px; }
+  .nofoto { font-size:10.5px; font-weight:700; color:var(--accent); border:1px solid currentColor; border-radius:5px; padding:0 5px; margin-left:4px; }
   .add input { flex:1 1 auto; }
   .nuovi { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:8px; }
   .nv { text-align:left; border:1px solid var(--border-strong); background:var(--surface-2); border-radius:10px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
@@ -726,11 +727,14 @@ function propDjHTML(r, dis){
    Avviso per scatola: con prodotti ma nessuno che si vende adesso ⇒ quella domanda resta senza opzioni e il bordo rifiuta il menú
    (`contenitore_sin_grupos`, r.639). Lo dice PRIMA del cliente.
    Il checkbox «Sin postre» si vede ma è spento: l'opzione senza prodotto vive in `mod_opcion` e il verbo del bordo per scriverla non c'è ancora (⚙️, #74).
-   Cosa NON fa ancora: il segno «sin foto» per riga (la lista prodotti dell'admin non porta l'immagine) e l'anteprima del cliente. Dichiarati in bacheca. */
+   Cosa NON fa ancora: l'anteprima del cliente (dopo la vista di ⚙️). Dichiarato in bacheca. */
 const PROP_SEZ = [['entrada', 'Entradas', '🥟'], ['bebida', 'Líquidos', '🍷'], ['fondo', 'Sólidos · fondo', '🍝'], ['postre', 'Postre', '🍰']];
 function propSezioniHTML(parti, sp, dis, disB, ger, leva){
+  /* «sin foto» (⚙️ «#74, IL DISEGNO DEL BORDO» ⓐ: `imagen_url` in /cartaAdmin, ramo 6b6cfd9). Solo se il bordo manda il campo: col bordo di oggi
+     la chiave non c'è e il segno non compare (mai un «sin foto» falso). */
+  const senzaFoto = (id) => { const pc = PRODUCTS().find((x) => x.id_producto === id); return !!(pc && Object.prototype.hasOwnProperty.call(pc, 'imagen_url') && !String(pc.imagen_url || '').trim()); };
   const riga = (p) => { const v = sp[p.id_producto];
-    return '<div class="pt"><span class="pn" title="' + esc(p.id_producto) + '">' + esc(nome(p.id_producto)) + '</span>' +
+    return '<div class="pt"><span class="pn" title="' + esc(p.id_producto) + '">' + esc(nome(p.id_producto)) + (senzaFoto(p.id_producto) ? ' <span class="nofoto">sin foto</span>' : '') + '</span>' +
       '<select data-pp="' + esc(p.id_producto) + '" data-pf="rol"' + dis(false) + '>' + ['','entrada','bebida','fondo','postre'].map((x) => '<option' + ((p.rol || '') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>' +
       hhInput('data-pp="' + esc(p.id_producto) + '" data-pf="desde"', p.desde, disB(true)) + hhInput('data-pp="' + esc(p.id_producto) + '" data-pf="hasta"', p.hasta, disB(true)) +
       '<span class="pv ' + (v && v.vende ? 'si">✓ se vende' : 'no">' + esc(v ? (PROP_PERCHE_P[v.perche] || v.perche || '—') : '—')) + '</span>' +
