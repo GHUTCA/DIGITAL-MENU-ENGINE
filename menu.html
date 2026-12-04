@@ -690,7 +690,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.111</div>
+<div class="ver" id="ver">menu v0.10.112</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1132,7 +1132,7 @@ function chiusa(p) {
   const e = (a.barra_cats || []).indexOf(p.c) >= 0 ? 'barra' : 'cocina';
   return est[e] && est[e].abierta === false ? e : '';
 }
-const esaurito = (p) => p.agotado || (tickA().ids || []).indexOf(p.id) >= 0 || S.agotLoc.indexOf(p.id) >= 0;
+const esaurito = (p) => p.agotado || (tickA().ids || []).indexOf(p.id) >= 0 || S.agotLoc.indexOf(p.id) >= 0 || mddSenzaScelta(p);   // v0.10.112: un menú con un gruppo tutto in 86
 /* ═══ LE SCELTE (v0.5) · le stesse domande del menù vivo, dalla carta pubblica (nessuna lettura di Google) ═══
    ① il término, se il piatto porta il badge «carne» e la config ha `termino_opciones` · ② «¿Cómo lo quieres?» dal testo
    `Modificadores` della carta, opzioni separate da «/»; un'opzione sola ⇒ si antepone «Como viene», che non si scrive;
@@ -1166,7 +1166,13 @@ function modsJSON(s) {
       .filter((o) => o.o && !/[¦§|]/.test(o.o)) })).filter((g) => g.ops.length >= 1);
   return out.length ? out : null;
 }
+/* v0.10.112 · 📖 (Alberto 04-dic 14:40: «quando si mette un 86 per i piatti normali, se anche lui è dentro al menú dovrebbe entrare in 86
+   anche lì»). Nel menú-contenitore un'opzione col `ref` di un prodotto in 86 (lo stesso esaurito() della carta) non si offre più. I gruppi
+   restano tutti, nello stesso ordine (le risposte nella chiave sono per indice): un gruppo vuoto rende il contenitore esaurito (mddSenzaScelta).
+   Un gruppo che scende a una sola opzione col ref diventa «Incluido» (fisso). Fuori dai contenitori niente cambia. */
+const mddSenzaScelta = (p) => !!(p && p.c === 'menu_contenitore' && p.mods && domande(p).some((g) => !g.ops.length));
 function domande(p) {
+  if (p.mods && p.c === 'menu_contenitore') return p.mods.map((g) => ({ ...g, ops: g.ops.filter((o) => { const x = o.ref ? refProd(o.ref) : null; return !(x && x.c !== 'menu_contenitore' && esaurito(x)); }) }));
   if (p.mods) return p.mods;
   if (!SCELTE_ON) return [];
   const out = [], TO = String((S.cfg && S.cfg.termino_opciones) || '').split(',').map((s) => s.trim()).filter(Boolean);
