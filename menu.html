@@ -690,7 +690,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.110</div>
+<div class="ver" id="ver">menu v0.10.111</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1658,7 +1658,13 @@ function slideHTML() {
     '<div class="pal-s">' + esc(s.sub || '') + (p ? ' · ' + clp(prezzoOra(p).v) : '') + '</div>' + (s.t === 'plato' ? '<span class="pal-cta">' + T('Ver el plato') + ' ›</span>' : '') + (s.dj ? palDjRow() : '') + '</div>' + puntiPalco() + '</div>';
 }
 function destCards() { DEST_RENDER = true; try { return destCards0(); } finally { DEST_RENDER = false; } }
-function destCards0() { return destacados().map((x) => '<div class="dsw">' + (x.d.b ? '<span class="dbadge">' + esc(x.d.b) + '</span>' : '') + card(x.p, true) + '</div>').join(''); }
+/* v0.10.111 · #88 ⑤ IL CAROSELLO A 3-4 (Alberto 03-dic 22:53: «oggi ha troppi prodotti, ne deve avere solo 3 o 4»; 🎛 V35 23:01: è la striscia
+   dei destacados, non il palco). Il menu NON sceglie: mostra le prime N parti vendibili nell'ordine del bordo (destacados() ha già tolto
+   agotados e non vendibili ⇒ un agotado lascia il posto al successivo). N dalla leva del bordo `destacados_max` (/salud):
+   ""/0/assente ⇒ nessun tetto, la striscia di ieri byte per byte · "4" ⇒ 4 in ogni locale · "BKS:4,RSC:3" ⇒ per locale. Valido 1-9, il resto ⇒ nessun tetto. */
+const destMaxDi = (v) => { let n = 0; String(v == null ? '' : v).split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+  const m = /^(?:([A-Za-z]{2,6}):)?([1-9])$/.exec(x); if (m && (!m[1] || m[1].toUpperCase() === String(LOCAL || '').toUpperCase()) && (m[1] || !n)) n = Number(m[2]); }); return n; };
+function destCards0() { const L = destacados(); return (S.destMax ? L.slice(0, S.destMax) : L).map((x) => '<div class="dsw">' + (x.d.b ? '<span class="dbadge">' + esc(x.d.b) + '</span>' : '') + card(x.p, true) + '</div>').join(''); }
 function palcoHTML() {
   const dc = destCards();
   return '<div class="split pal-split"><div class="det">' + slideHTML() + '</div>' +
@@ -2232,7 +2238,8 @@ async function pxLeve() {
     S.qr2x1EsperaOn = levaHa(f.qr_2x1_espera_on); S.extrasSoltarOn = levaHa(f.s2x1_extras_soltar_on);   // v0.10.82 · D-593 / D-592
     S.correoOn = levaHa(f.px_correo_on);   // v0.10.101 · B (Alberto 29-nov): la casella della mail della boleta, leva del bordo che nasce spenta
     S.medioOn = levaHa(f.px_medio_on);   // v0.10.107 · «¿Cómo pagas?» sul vero (opzione A di Alberto), leva del bordo PX_MEDIO_ON che nasce ""
-  } catch (e) { S.medioOn = false; S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
+    S.destMax = destMaxDi(f.destacados_max);   // v0.10.111 · #88 ⑤ il tetto della striscia dei destacados, leva del bordo che nasce ""
+  } catch (e) { S.destMax = 0; S.medioOn = false; S.correoOn = false; S.pxOn = false; S.salaOn = false; S.marcaOn = false; S.mddCardOn = false; S.cartelOn = false; S.qr2x1EsperaOn = false; S.extrasSoltarOn = false; }   // v0.10.74 · AUT-1225: le card del menú · v0.10.80: il cartello d'ingresso
 }
 const pxPct = () => (S.px && Number.isInteger(S.px.pct) ? S.px.pct : 10);
 /* ═══ v0.10.101 · B · LA BOLETA PER MAIL DAL PAGO EXPRESS (🎛 17:36 «DECISO DA ALBERTO: A STASERA, B»; contratto ⚙️ 17:39 «IL CONTRATTO DEL CAMPO MAIL») ═══
@@ -3684,8 +3691,8 @@ async function memberCarica() {
       S.px = { pct: 10, ritorno: pxR }; await pxLeve(); await ccLeggi(); pxRitornoFatto();
       if (pxR || (S.ccRuta && S.cuentaMesa && ccChiave())) { S.cuenta = true; S.palco = false; ccPollSync(); }   // si apre solo se c'è un conto letto davvero
       if (!scrivendo()) pinta();
-    } else if (MESA && !pagoMesaOn() && cuentaLeer()) pxLeve().then(() => { if (S.cuenta && !scrivendo()) pinta(); });   // v0.10.26 · AUT-1015: una lettura, per sapere se il 🧾 c'è
-    if (!S.leveChieste) pxLeve().then(() => { if (S.mddCardOn && S.abierta && !scrivendo()) pinta(); cartelForse(); if (S.cartelVisto && !scrivendo()) pinta(); });   // v0.10.70: la leva della marca anche a un QR senza conto (una lettura all'avvio, nessun poll) · v0.10.74: un menú già aperto si ridisegna a card
+    } else if (MESA && !pagoMesaOn() && cuentaLeer()) pxLeve().then(() => { if ((S.cuenta || S.destMax) && !scrivendo()) pinta(); });   // v0.10.26 · AUT-1015: una lettura, per sapere se il 🧾 c'è · v0.10.111 (🍳 23:0x): anche col tetto dei destacados acceso
+    if (!S.leveChieste) pxLeve().then(() => { if ((S.destMax || (S.mddCardOn && S.abierta)) && !scrivendo()) pinta(); cartelForse(); if (S.cartelVisto && !scrivendo()) pinta(); });   // v0.10.70: la leva della marca anche a un QR senza conto (una lettura all'avvio, nessun poll) · v0.10.74: un menú già aperto si ridisegna a card · v0.10.111: col tetto dei destacados acceso la striscia si ridisegna subito
     // v0.10.67: il QR di pago del garzón senza un conto da pagare lo dice (llave persa nel link · llave non valida · conto chiuso · lettura fallita)
     if (PAGAR && MESA && !pagoMesaOn() && !pxR && !(S.ccRuta && S.cuentaMesa && !S.cuentaMesa.cerrada && ccChiave())) {
       S.pagarNo = S.cuentaMesa && S.cuentaMesa.cerrada ? 'cerrada' : 'no_leida'; S.cuenta = true; S.palco = false; if (!scrivendo()) pinta();
