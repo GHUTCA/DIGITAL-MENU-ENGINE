@@ -2846,8 +2846,8 @@ async function inviaOra(confirmado) {
   } else if (r && r.need === 'mesa_confirmar') { S.need = ''; S.errore = 'No pudimos enviar tu pedido. Tu pedido sigue aquí: reintenta o avísale a tu mesero.'; }
   else if (r && r.need === 'items_agotados') {
     const fuera = Array.isArray(r.agotados) ? r.agotados : [];
-    fuera.forEach((x) => { const p = x && S.prod.find((y) => y.id === x.id); if (p) { S.agotLoc.push(p.id); Object.keys(S.cart).forEach((k) => { if (k.split('§')[0] === p.id) delete S.cart[k]; }); } });
-    nota('😕 Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + ' — lo sacamos de tu pedido');
+    const rf = toglieAgotados(fuera);   // v0.10.112
+    nota('😕 Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + ' — lo sacamos de tu pedido' + rf);
   } else if (r && r.need === 'carta_vieja') {
     if (S.tick && r.precios) { S.tick.precios = r.precios; S.tick.precios_epoch = r.precios_epoch || S.tick.precios_epoch; }
     S.errore = 'Los precios cambiaron recién: revisa el total y envía de nuevo.';
@@ -2943,8 +2943,8 @@ async function barraCrea() {
   } else if (r && r.need === 'barra_cerrada') { S.modo = MESA ? 'mesa' : 'cerrada'; S.errore = 'La barra no está tomando pedidos por el menú. Pídele a un garzón.'; }
   else if (r && r.need === 'items_agotados') {
     const fuera = Array.isArray(r.agotados) ? r.agotados : [];
-    fuera.forEach((x) => { const p = x && S.prod.find((y) => y.id === x.id); if (p) { S.agotLoc.push(p.id); Object.keys(S.cart).forEach((k) => { if (k.split('§')[0] === p.id) delete S.cart[k]; }); } });
-    nota('😕 Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + ' — lo sacamos de tu pedido');
+    const rf = toglieAgotados(fuera);   // v0.10.112
+    nota('😕 Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + ' — lo sacamos de tu pedido' + rf);
   } else if (r && r.need === 'carta_vieja' && r.motivo === 'mods_con_precio') {
     S.errore = 'Los productos con opciones pagadas todavía no se piden por aquí. Sácalos o pídeselos a un garzón.';
   } else if (r && r.need === 'carta_vieja' && r.total != null && !r.precios) {
@@ -3132,8 +3132,8 @@ async function pagaOra() {
   S.ck.stato = '';
   if (r && r.need === 'items_agotados') {
     const fuera = Array.isArray(r.agotados) ? r.agotados : [];
-    fuera.forEach((x) => { const p = x && S.prod.find((y) => y.id === x.id); if (p) { S.agotLoc.push(p.id); Object.keys(S.cart).forEach((k) => { if (k.split('§')[0] === p.id) delete S.cart[k]; }); } });
-    S.ck.err = 'Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + '. Lo sacamos de tu pedido: revisa el total.';
+    const rf = toglieAgotados(fuera);   // v0.10.112
+    S.ck.err = 'Se acabó justo ahora: ' + fuera.map((x) => (x && x.nombre) || '').filter(Boolean).join(' · ') + '. Lo sacamos de tu pedido: revisa el total.' + rf;
   } else if (r && r.need === 'carta_vieja') {
     if (S.tick && r.precios) { S.tick.precios = r.precios; S.tick.precios_epoch = r.precios_epoch || S.tick.precios_epoch; }
     S.ck.err = 'Los precios cambiaron recién: revisa el total y paga de nuevo.';
@@ -3401,6 +3401,16 @@ function sceltaRotta(p, k) {
   const dq = domande(p), rotta = (s) => { const pz = (s || '').split('¦'); return pz.length !== dq.length || dq.some((q, i) => !q.ops.some((o) => o.o === pz[i])); };
   const kk = k.split('§');
   return rotta(kk[2]) || (kk[4] !== undefined && rotta(kk[4]));   // v0.10.61: anche la scelta della 2ª del 2x1
+}
+/* v0.10.112 · 📖 (⚙️ 04-dic 14:42: la guardia del bordo sui mods dirà `agotados:[{id,nombre}]` con l'id del PIATTO scelto dentro il menú, non
+   del contenitore). L'id va in agotLoc anche se il piatto non è in carta (un «Solo en menú»): prima si segnava solo se era in S.prod. Poi esce
+   dal carrello ogni menú la cui scelta è diventata rotta (sceltaRotta legge domande(), che ora filtra l'86) e si dice quale rifare. */
+function toglieAgotados(fuera) {
+  fuera.forEach((x) => { const id = x && String(x.id || ''); if (!id) return; if (S.agotLoc.indexOf(id) < 0) S.agotLoc.push(id);
+    Object.keys(S.cart).forEach((k) => { if (k.split('§')[0] === id) delete S.cart[k]; }); });
+  const rifai = [];
+  Object.keys(S.cart).forEach((k) => { const p = S.prod.find((y) => y.id === k.split('§')[0]); if (p && sceltaRotta(p, k)) { delete S.cart[k]; if (rifai.indexOf(p.n) < 0) rifai.push(p.n); } });
+  return rifai.length ? ' ' + T('Elige de nuevo') + ': ' + rifai.join(', ') + '.' : '';
 }
 function carrelloRivedi() {
   const via = [];
