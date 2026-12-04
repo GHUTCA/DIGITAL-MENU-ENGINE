@@ -3691,7 +3691,7 @@ async function memberCarica() {
       S.px = { pct: 10, ritorno: pxR }; await pxLeve(); await ccLeggi(); pxRitornoFatto();
       if (pxR || (S.ccRuta && S.cuentaMesa && ccChiave())) { S.cuenta = true; S.palco = false; ccPollSync(); }   // si apre solo se c'è un conto letto davvero
       if (!scrivendo()) pinta();
-    } else if (MESA && !pagoMesaOn() && cuentaLeer()) pxLeve().then(() => { if (S.cuenta && !scrivendo()) pinta(); });   // v0.10.26 · AUT-1015: una lettura, per sapere se il 🧾 c'è
+    } else if (MESA && !pagoMesaOn() && cuentaLeer()) pxLeve().then(() => { if ((S.cuenta || S.destMax) && !scrivendo()) pinta(); });   // v0.10.26 · AUT-1015: una lettura, per sapere se il 🧾 c'è · v0.10.111 (🍳 23:0x): anche col tetto dei destacados acceso
     if (!S.leveChieste) pxLeve().then(() => { if ((S.destMax || (S.mddCardOn && S.abierta)) && !scrivendo()) pinta(); cartelForse(); if (S.cartelVisto && !scrivendo()) pinta(); });   // v0.10.70: la leva della marca anche a un QR senza conto (una lettura all'avvio, nessun poll) · v0.10.74: un menú già aperto si ridisegna a card · v0.10.111: col tetto dei destacados acceso la striscia si ridisegna subito
     // v0.10.67: il QR di pago del garzón senza un conto da pagare lo dice (llave persa nel link · llave non valida · conto chiuso · lettura fallita)
     if (PAGAR && MESA && !pagoMesaOn() && !pxR && !(S.ccRuta && S.cuentaMesa && !S.cuentaMesa.cerrada && ccChiave())) {
