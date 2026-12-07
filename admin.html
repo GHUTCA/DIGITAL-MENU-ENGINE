@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.7.1</div>
+  <div id="ver">admin v1.7.2</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -583,8 +583,11 @@ function bloqueLeggi(testo){
       r.socio = n; r.valor = { precio_member: n }; }
     if (visti[p.id_producto]) { r.err = 'Repetido: ya está en la línea ' + visti[p.id_producto]; r.valor = null; return r; }
     visti[p.id_producto] = r.n;
-    const chiave = p.id_producto + '|' + JSON.stringify(r.valor);
-    r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per riga, la stessa in ogni ritento
+    /* v1.7.2 · 🔴 del banco 19:11: la chiave porta anche lo STATO DI PARTENZA del prodotto (il prezzo socio e la % di adesso, da C.all, che
+       cartaCarica rilegge dopo ogni giro). Il ritento di una riga fallita parte dallo stesso stato ⇒ la stessa chiave; X → Y → X nella stessa
+       pagina parte da Y ⇒ una chiave nuova, e il terzo carico si scrive (prima riusava quella del primo: PG «gia», il prezzo restava Y). */
+    const chiave = p.id_producto + '|' + JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');
+    r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per (riga, stato di partenza), la stessa in ogni ritento
     return r;
   });
 }

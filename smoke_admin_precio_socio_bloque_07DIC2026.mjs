@@ -14,11 +14,13 @@ if (MUT === 3) muta("const bNorm = (s) => String(s || '').toLowerCase().normaliz
 if (MUT === 4) muta("const bloqueHa = () => puedeCarta() && (C.all || []).some((p) => Object.prototype.hasOwnProperty.call(p, 'precio_member'));", 'const bloqueHa = () => puedeCarta();');
 if (MUT === 5) muta("if (visti[p.id_producto]) {", 'if (false) {');
 if (MUT === 6) muta("if (dic !== carta) {", 'if (false) {');
+// ✏️ v1.7.2 · 🔴 del banco 19:11: X → Y → X nella stessa pagina. Mutante 7 = la chiave di v1.7.1 (solo prodotto + valore)
+if (MUT === 7) muta("JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');", 'JSON.stringify(r.valor);');
 const ver = (html.match(/<div id="ver">([^<]+)<\/div>/) || [])[1];
 const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>', html.indexOf('<script>')));
 let v = 0, r = 0;
 const ok = (n, c, x) => { if (c) v++; else { r++; console.log('ROSSO', n, String(JSON.stringify(x)).slice(0, 300)); } };
-ok('preparazione: id="ver" = admin v1.7.1', ver === 'admin v1.7.1', ver);
+ok('preparazione: id="ver" = admin v1.7.2', ver === 'admin v1.7.2', ver);
 try { new vm.Script(script); ok('lo <script> compila', true); } catch (e) { ok('lo <script> compila', false, e.message); }
 // le funzioni dal testo vero: da «const B = {» fino a «async function cartaSalva»
 const da = script.indexOf('const B = { aperto:false'), a = script.indexOf('async function cartaSalva');
@@ -109,5 +111,29 @@ ctx._dom = { cf_lpr: { value: '15890' }, cf_lpct: { value: '' }, cf_precio: { va
 const g = ctx.listaGesto(carta[0]);
 ok('scheda: 15890 ⇒ il gesto precio_member', Array.isArray(g) && g[0][0] === 'precio_member' && g[0][1].precio_member === 15890, g);
 ok('i due rifiuti nuovi del bordo hanno il testo', !!ctx.CARTA_ERR.precio_member_no_menor && !!ctx.CARTA_ERR.producto_sin_precio);
+// ✏️ v1.7.2 · X → Y → X nella stessa pagina: un PG finto che ricorda le chiavi (gia = nessuna scrittura) e un cartaCarica che rilegge lo stato
+{
+  const pgChiavi = {}; const stato = { 'BKS-FON-001': { precio_member: null, descuento_pct: null } };
+  const cartaViva = () => carta.map((p) => p.id_producto === 'BKS-FON-001' ? Object.assign({}, p, stato['BKS-FON-001']) : p);
+  ctx.C = { all: cartaViva(), list: cartaViva() };
+  ctx.cartaCarica = async () => { ctx.C = { all: cartaViva(), list: cartaViva() }; };
+  ctx.post = async (pth, body) => { const b = JSON.parse(JSON.stringify(body)); rete.push(b);
+    if (pgChiavi[b.gesto_id]) return { status: 200, j: { ok: true, ya: true } };
+    pgChiavi[b.gesto_id] = b.id_producto; stato[b.id_producto] = { precio_member: b.valor.precio_member || null, descuento_pct: b.valor.descuento_pct || null };
+    return { status: 200, j: { ok: true, ya: false } }; };
+  rete.length = 0;
+  const carica = async (t) => { ctx.B.righe = ctx.bloqueLeggi(t); await ctx.bloqueGuarda(); return ctx.B.righe[0]; };
+  const x1 = await carica('Lomo Saltado ; 15890');
+  const y = await carica('Lomo Saltado ; 14990');
+  const x2 = await carica('Lomo Saltado ; 15890');
+  ok('🩸 X → Y → X: il terzo carico si scrive (il prezzo torna X), non «Ya estaba»', stato['BKS-FON-001'].precio_member === 15890 && x2.esito === 'Guardado' && x2.uid !== x1.uid, { stato: stato['BKS-FON-001'], x1: x1.uid, x2: x2.uid, esito: x2.esito });
+  ok('X → Y → X: tre chiavi diverse, tre scritture', new Set([x1.uid, y.uid, x2.uid]).size === 3 && Object.keys(pgChiavi).length === 3, [x1.uid, y.uid, x2.uid]);
+  // il ritento di una riga fallita: stesso stato di partenza ⇒ la stessa chiave, anche dopo un nuovo «Ver»
+  const prima = ctx.bloqueLeggi('Lomo Saltado ; 13990')[0];
+  ctx.post = async (pth, body) => { rete.push(JSON.parse(JSON.stringify(body))); return { status: 0, j: null }; };
+  ctx.B.righe = [prima]; await ctx.bloqueGuarda();
+  const dopo = ctx.bloqueLeggi('Lomo Saltado ; 13990')[0];
+  ok('🩸 il ritento della riga fallita (rete giù) porta la STESSA chiave', prima.stato === 'err' && dopo.uid === prima.uid, [prima.uid, dopo.uid]);
+}
 console.log((MUT ? 'MUTANTE ' + MUT + ' · ' : '') + v + ' verdi · ' + r + ' rossi');
 process.exit(r ? 1 : 0);
