@@ -1,0 +1,113 @@
+// [07-dic · PROGRAMMATRICE · #120 · D-680] smoke della prima testa: admin.html v1.7.1, «★ Cargar en bloque» e il campo «★ Precio La Lista».
+// Le funzioni VERE estratte dallo <script> di admin.html (bloqueLeggi, bloqueGuarda, listaGesto, bloqueHa) girano in un vm con la carta e
+// la rete finte. Uso: node smoke_admin_precio_socio_bloque_07DIC2026.mjs [admin.html] [--mut=N]
+// Mutanti: 1 il prezzo socio ≥ carta accettato · 2 una chiave nuova a ogni ritento · 3 il nome non trova senza accenti · 4 il bottone senza la leva
+//          5 la riga ripetuta accettata · 6 la carta dichiarata diversa accettata
+import fs from 'fs'; import vm from 'vm';
+const F = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'admin.html';
+const MUT = Number((process.argv.find((a) => a.startsWith('--mut=')) || '--mut=0').slice(6));
+let html = fs.readFileSync(F, 'utf8').replace(/\r\n/g, '\n');
+const muta = (a, b) => { if (!html.includes(a)) throw new Error('mutante non applicato: ' + a); html = html.replace(a, b); };
+if (MUT === 1) muta('if (n >= carta) { r.err =', 'if (false) { r.err =');
+if (MUT === 2) muta("r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());", 'r.uid = uuid();');
+if (MUT === 3) muta("const bNorm = (s) => String(s || '').toLowerCase().normalize('NFD')", "const bNorm = (s) => String(s || '').toLowerCase()");
+if (MUT === 4) muta("const bloqueHa = () => puedeCarta() && (C.all || []).some((p) => Object.prototype.hasOwnProperty.call(p, 'precio_member'));", 'const bloqueHa = () => puedeCarta();');
+if (MUT === 5) muta("if (visti[p.id_producto]) {", 'if (false) {');
+if (MUT === 6) muta("if (dic !== carta) {", 'if (false) {');
+const ver = (html.match(/<div id="ver">([^<]+)<\/div>/) || [])[1];
+const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>', html.indexOf('<script>')));
+let v = 0, r = 0;
+const ok = (n, c, x) => { if (c) v++; else { r++; console.log('ROSSO', n, String(JSON.stringify(x)).slice(0, 300)); } };
+ok('preparazione: id="ver" = admin v1.7.1', ver === 'admin v1.7.1', ver);
+try { new vm.Script(script); ok('lo <script> compila', true); } catch (e) { ok('lo <script> compila', false, e.message); }
+// le funzioni dal testo vero: da «const B = {» fino a «async function cartaSalva»
+const da = script.indexOf('const B = { aperto:false'), a = script.indexOf('async function cartaSalva');
+const pezzo = script.slice(da, a).replace(/document\.getElementById\('cartaApp'\)\.addEventListener[^\n]*\n/, '');
+const lg0 = script.indexOf('const listaHa = (p)'), lg1 = script.indexOf('const B = { aperto:false');
+const pezzoLista = script.slice(lg0, lg1);
+const CE = script.match(/const CARTA_ERR = \{[\s\S]*?\};\n/)[0];
+let n = 0; const rete = []; let risposte = [];
+const ctx = { console, JSON, Math, Number, String, Object, Array, Promise,
+  uuid: () => 'uid-' + (++n), clp: (x) => '$' + Math.round(x).toLocaleString('es-CL'), esc: (s) => String(s), toast: () => {}, cartaPinta: () => {}, cartaCarica: async () => {},
+  puedeCarta: () => true, SES: { pin: '1234' }, LOCAL: 'BKS',
+  post: async (p, body) => { rete.push(JSON.parse(JSON.stringify(body))); return risposte.length ? risposte.shift() : { status: 200, j: { ok: true, ya: false } }; },
+  document: { getElementById: (id) => ctx._dom[id] || null }, _dom: {} };
+vm.createContext(ctx);
+vm.runInContext(CE + pezzoLista + pezzo + '\nthis.B = B; this.bloqueLeggi = bloqueLeggi; this.bloqueGuarda = bloqueGuarda; this.bloqueHa = bloqueHa; this.listaGesto = listaGesto; this.CARTA_ERR = CARTA_ERR;', ctx);
+const carta = [
+  { id_producto: 'BKS-FON-001', nombre: 'Lomo Saltado', categoria: 'fondos', precio: 18700, precio_member: null, descuento_pct: null },
+  { id_producto: 'BKS-SUS-004', nombre: 'Sushi  Avocado Maki', categoria: 'sushi', precio: 12900, precio_member: null, descuento_pct: null },
+  { id_producto: 'BKS-COC-011', nombre: 'Mojito Monster Maracuyá (500ml)', categoria: 'cocteles', precio: 9900, precio_member: null, descuento_pct: null },
+  { id_producto: 'BKS-CER-001', nombre: 'Schop LOA – Entrenubes', categoria: 'cervezas', precio: 5500, precio_member: null, descuento_pct: null },
+  { id_producto: 'BKS-MDD-000', nombre: 'Menú del día', categoria: 'menu_contenitore', precio: 7900, precio_member: null },
+  { id_producto: 'BKS-REG-001', nombre: 'Regalo', categoria: 'regalos', precio: 0, sin_precio: true, precio_member: null },
+  { id_producto: 'BKS-X-001', nombre: 'Doble', categoria: 'a', precio: 1000, precio_member: null }, { id_producto: 'BKS-X-002', nombre: 'Doble', categoria: 'b', precio: 1000, precio_member: null },
+];
+ctx.C = { all: carta, list: carta };
+ok('🩸 il bottone: con la leva (la lista porta precio_member) sì', ctx.bloqueHa() === true);
+ctx.C = { all: carta.map((p) => { const q = Object.assign({}, p); delete q.precio_member; delete q.descuento_pct; return q; }) };
+ok('🩸 il bottone: senza la leva (la lista non porta precio_member) no', ctx.bloqueHa() === false);
+ctx.C = { all: carta, list: carta };
+const testo = [
+  'Lomo Saltado ; 15890',                                   // 1 ok
+  'sushi avocado maki;15%',                                 // 2 ok, spazi e maiuscole, %
+  'Mojito Monster Maracuya (500ml) · $9.900 · $8.400',      // 3 ok, senza accento, la riga di COMERCIAL
+  'Schop LOA - Entrenubes\t4690',                           // 4 ok, trattino normale e tab
+  'Lomo Saltado ; 15000',                                   // 5 ripetuto
+  'Lomo Fantasma ; 1000',                                   // 6 non c'è
+  'Coca Zero ; 18700',                                      // 7 non c'è
+  'BKS-FON-001 ; 18700',                                    // 8 (ripetuto anche) — prima il ripetuto? no: ≥ carta
+  'Menú del día ; 5000',                                    // 9 contenitore: non si trova
+  'Regalo ; 100',                                           // 10 sin precio
+  'Doble ; 900',                                            // 11 ambiguo
+  'Mojito Monster Maracuya (500ml) · $9.990 · $8.400',      // 12 carta dichiarata sbagliata
+  'Schop LOA – Entrenubes ; 95%',                           // 13 % fuori
+  'Sushi Avocado Maki ; 12.900',                            // 14 = carta (ma anche ripetuto)
+  'solo un campo',                                          // 15 forma
+].join('\n');
+const R = ctx.bloqueLeggi(testo);
+const riga = (i) => R[i - 1];
+ok('1 Lomo Saltado 15890: ok, precio_member', !riga(1).err && riga(1).valor.precio_member === 15890 && riga(1).p.id_producto === 'BKS-FON-001', riga(1));
+ok('2 la %: ok, socio = carta×0,85 alla decina (10970)', !riga(2).err && riga(2).valor.descuento_pct === 15 && riga(2).socio === 10970, riga(2));
+ok('🩸 3 senza accento e riga di COMERCIAL: ok 8400', !riga(3).err && riga(3).valor.precio_member === 8400, riga(3));
+ok('4 trattino e tab: ok 4690', !riga(4).err && riga(4).valor.precio_member === 4690, riga(4));
+ok('🩸 5 ripetuto: rifiutato', !!riga(5).err && /Repetido/.test(riga(5).err), riga(5));
+ok('6 e 7 sconosciuti: rifiutati', /No encontr/.test(riga(6).err) && /No encontr/.test(riga(7).err), [riga(6).err, riga(7).err]);
+ok('🩸 8 = carta: rifiutato', /menor que la carta/.test(riga(8).err), riga(8));
+ok('9 il contenitore del menú: non si trova', /No encontr/.test(riga(9).err), riga(9));
+ok('10 sin precio: rifiutato', /no tiene precio/.test(riga(10).err), riga(10));
+ok('11 due prodotti con lo stesso nome: rifiutato', /usa el código/.test(riga(11).err), riga(11));
+ok('🩸 12 la carta dichiarata non è quella di oggi: rifiutato', /La carta de hoy/.test(riga(12).err), riga(12));
+ok('13 la % fuori: rifiutata', /1 a 90/.test(riga(13).err), riga(13));
+ok('14 = carta col punto delle migliaia: rifiutato', !!riga(14).err, riga(14));
+ok('15 la forma: rifiutata', /producto ; precio socio/.test(riga(15).err), riga(15));
+ok('4 righe buone su 15', R.filter((x) => !x.err).length === 4, R.filter((x) => !x.err).map((x) => x.n));
+// guardar
+ctx.B.righe = R; rete.length = 0;
+risposte = [{ status: 200, j: { ok: true, ya: false } }, { status: 0, j: null }, { status: 0, j: null }, { status: 200, j: { ok: true, ya: true } }, { status: 400, j: { ok: false, error: 'precio_member_no_menor' } }];
+await ctx.bloqueGuarda();
+ok('🩸 una chiamata per riga buona (+1 ritento di rete sulla seconda), nessuna per le rifiutate', rete.length === 5 && rete.every((b) => b.gesto === 'precio_member' && b.pin === '1234'), rete.map((b) => b.id_producto));
+ok('il ritento di rete porta la STESSA chiave', rete[1].gesto_id === rete[2].gesto_id, [rete[1].gesto_id, rete[2].gesto_id]);
+ok('esiti riga per riga: guardado · error rete · ya estaba · error del bordo', riga(1).stato === 'ok' && riga(2).stato === 'err' && /no respondió/.test(riga(2).esito) && riga(3).stato === 'ok' && /Ya estaba/.test(riga(3).esito) && riga(4).stato === 'err' && /menor/.test(riga(4).esito),
+  [1, 2, 3, 4].map((i) => [riga(i).stato, riga(i).esito]));
+const uid2 = rete[1].gesto_id;
+// reintentar: solo le fallite, con la stessa chiave anche dopo «Ver» di nuovo
+const R2 = ctx.bloqueLeggi(testo); R2[0].stato = 'ok'; R2[2].stato = 'ok'; ctx.B.righe = R2; rete.length = 0; risposte = [];
+await ctx.bloqueGuarda();
+ok('🩸 reintentar dopo «Ver»: la riga 2 con la STESSA chiave di prima', rete.length === 2 && rete[0].id_producto === 'BKS-SUS-004' && rete[0].gesto_id === uid2, rete.map((b) => [b.id_producto, b.gesto_id]));
+ok('reintentar: le già guardate non partono', !rete.some((b) => b.id_producto === 'BKS-FON-001' || b.id_producto === 'BKS-COC-011'), rete.map((b) => b.id_producto));
+// PIN sbagliato: si ferma alla prima
+const R3 = ctx.bloqueLeggi('Lomo Saltado ; 15000\nSchop LOA – Entrenubes ; 4500'); ctx.B.righe = R3; rete.length = 0; risposte = [{ status: 401, j: { ok: false, error: 'pin_jl_invalido' } }];
+await ctx.bloqueGuarda();
+ok('PIN sbagliato: una chiamata sola, poi si ferma', rete.length === 1 && R3[0].stato === 'err' && R3[1].stato === '', [rete.length, R3.map((x) => x.stato)]);
+// il campo nella scheda: le regole restano
+ctx._dom = { cf_lpr: { value: '18700' }, cf_lpct: { value: '' }, cf_precio: { value: '18700' } };
+ok('scheda: prezzo = carta ⇒ errore', !!ctx.listaGesto(carta[0]).err, ctx.listaGesto(carta[0]));
+ctx._dom = { cf_lpr: { value: '' }, cf_lpct: { value: '91' }, cf_precio: { value: '18700' } };
+ok('scheda: 91 % ⇒ errore', !!ctx.listaGesto(carta[0]).err);
+ctx._dom = { cf_lpr: { value: '15890' }, cf_lpct: { value: '' }, cf_precio: { value: '18700' } };
+const g = ctx.listaGesto(carta[0]);
+ok('scheda: 15890 ⇒ il gesto precio_member', Array.isArray(g) && g[0][0] === 'precio_member' && g[0][1].precio_member === 15890, g);
+ok('i due rifiuti nuovi del bordo hanno il testo', !!ctx.CARTA_ERR.precio_member_no_menor && !!ctx.CARTA_ERR.producto_sin_precio);
+console.log((MUT ? 'MUTANTE ' + MUT + ' · ' : '') + v + ' verdi · ' + r + ' rossi');
+process.exit(r ? 1 : 0);

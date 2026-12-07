@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.7.0</div>
+  <div id="ver">admin v1.7.1</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -390,8 +390,9 @@ function cartaPinta(){
   app.innerHTML =
     (C.stato ? '<div class="pban err">Lo que ves puede estar viejo: no pude recargar (' + esc(CARTA_ERR[C.stato] || C.stato) + ').</div>' : '') +
     (!scrive ? '<div class="pban">Tu PIN puede ver la carta, pero no cambiarla.</div>' : '') +
-    '<div class="ptop"><h1>Carta · ' + C.list.length + ' productos</h1><div class="row">' + (puedeCrear() && !C.nuevo ? '<button class="pbt peq pri" data-ca="nuevo">+ Producto</button>' : '') + (OFF.length ? '<button class="pbt peq" data-ca="veroff" aria-pressed="' + C.off + '">' + (C.off ? 'Ocultar desactivados' : 'Ver desactivados · ' + OFF.length) + '</button>' : '') + '<button class="pbt peq" data-ca="recarga">Recargar</button></div></div>' +
+    '<div class="ptop"><h1>Carta · ' + C.list.length + ' productos</h1><div class="row">' + (puedeCrear() && !C.nuevo ? '<button class="pbt peq pri" data-ca="nuevo">+ Producto</button>' : '') + (bloqueHa() && !B.aperto ? '<button class="pbt peq" data-ca="bl_abre">★ Cargar en bloque</button>' : '') + (OFF.length ? '<button class="pbt peq" data-ca="veroff" aria-pressed="' + C.off + '">' + (C.off ? 'Ocultar desactivados' : 'Ver desactivados · ' + OFF.length) + '</button>' : '') + '<button class="pbt peq" data-ca="recarga">Recargar</button></div></div>' +
     (C.nuevo ? cartaNuovoModulo() : '') +
+    (bloqueHa() ? bloquePinta() : '') +   // v1.7.1 · #120 · D-680
     '<div class="cbar"><input type="search" id="cq" placeholder="Buscar producto…" value="' + esc(C.q) + '"></div>' +
     '<div class="fil">' + ['todas'].concat(cats).map((c) => '<button class="fc' + (C.cat === c ? ' on' : '') + '" data-ca="cat" data-k="' + esc(c) + '">' + esc(c === 'todas' ? 'Todas' : c.charAt(0).toUpperCase() + c.slice(1)) + '</button>').join('') + '</div>' +
     (C.sel ? cartaDettaglio() : '') +
@@ -546,6 +547,85 @@ function listaGesto(p){
   if (b) { const n = Number(b); if (!Number.isInteger(n) || n < 1 || n > 90) return { err:'El descuento va de 1 a 90 %.' }; return [['precio_member', { descuento_pct:n }]]; }
   return [['precio_member', null]];
 }
+/* ═══ v1.7.1 · #120 · D-680 (Alberto 18:37: «caricherò 26 prezzi socio») · «★ Cargar en bloque» il prezzo La Lista di tanti prodotti.
+   Stessa leva e stessa porta del campo nella scheda: compare solo se la lista del bordo porta `precio_member` (CARTA_MEMBER_PG_ON accesa)
+   e se il PIN può cambiare la carta. Niente rotta nuova: UN gesto `precio_member` di POST /cartaAdmin per riga (producto_precio_member_scrivi).
+   ① si incolla «producto ; precio socio» (o «producto ; 15%»), una riga per prodotto; vanno anche «·», tab, e la riga di COMERCIAL
+      «nombre · $carta · $socio» (allora la carta scritta deve essere quella di oggi);
+   ② anteprima: prezzo di carta, prezzo socio, sconto. Si rifiuta la riga che non trova UN prodotto (nome senza accenti e spazi doppi, o il
+      código), quella senza prezzo, quella con prezzo socio ≥ carta, la % fuori da 1-90, il prodotto ripetuto;
+   ③ «Guardar»: le righe buone, una alla volta. La chiave (gesto_id) nasce UNA volta per riga (prodotto + valore) e si riusa in ogni
+      ritento: il bordo risponde «ya» e non scrive due volte. L'esito si vede riga per riga; «Reintentar» rimanda solo quelle fallite. */
+const B = { aperto:false, testo:'', righe:null, uid:{}, invio:false };
+const bloqueHa = () => puedeCarta() && (C.all || []).some((p) => Object.prototype.hasOwnProperty.call(p, 'precio_member'));
+const bNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim();
+const bNum = (s) => { const t = String(s || '').replace(/[$\s.]/g, '').replace(/,/g, ''); return /^\d+$/.test(t) ? Number(t) : NaN; };
+function bloqueLeggi(testo){
+  const prodotti = (C.all || []).filter((p) => p.categoria !== 'menu_contenitore');
+  const visti = {};
+  return String(testo || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l, i) => {
+    const r = { n: i + 1, linea: l, err: '', p: null, valor: null, socio: null, pct: null, esito: '', stato: '' };
+    const parti = l.split(/\s*(?:;|\t|·)\s*/).map((x) => x.trim()).filter((x) => x !== '');
+    if (parti.length < 2 || parti.length > 3) { r.err = 'Escribe «producto ; precio socio»'; return r; }
+    const nom = parti[0], val = parti[parti.length - 1];
+    const k = bNorm(nom), kid = nom.trim().toUpperCase();
+    const trovati = prodotti.filter((p) => p.id_producto === kid || bNorm(p.nombre) === k);
+    if (!trovati.length) { r.err = 'No encontré ese producto en la carta'; return r; }
+    if (trovati.length > 1) { r.err = 'Hay ' + trovati.length + ' productos con ese nombre: usa el código'; return r; }
+    const p = r.p = trovati[0], carta = Number(p.precio);
+    if (p.sin_precio || !(carta > 0)) { r.err = 'Ese producto no tiene precio'; return r; }
+    if (parti.length === 3) { const dic = bNum(parti[1]); if (dic !== carta) { r.err = 'La carta de hoy es ' + clp(carta) + ', no ' + parti[1]; return r; } }
+    const mp = val.match(/^(\d{1,2})\s*%$/);
+    if (mp) { const n = Number(mp[1]); if (n < 1 || n > 90) { r.err = 'El descuento va de 1 a 90 %'; return r; }
+      r.pct = n; r.socio = Math.round(carta * (100 - n) / 100 / 10) * 10; r.valor = { descuento_pct: n }; }   // la stessa regola della vista: alla decina
+    else { const n = bNum(val); if (!Number.isInteger(n) || n <= 0) { r.err = 'El precio socio es un número entero'; return r; }
+      if (n >= carta) { r.err = 'El precio socio tiene que ser menor que la carta (' + clp(carta) + ')'; return r; }
+      r.socio = n; r.valor = { precio_member: n }; }
+    if (visti[p.id_producto]) { r.err = 'Repetido: ya está en la línea ' + visti[p.id_producto]; r.valor = null; return r; }
+    visti[p.id_producto] = r.n;
+    const chiave = p.id_producto + '|' + JSON.stringify(r.valor);
+    r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per riga, la stessa in ogni ritento
+    return r;
+  });
+}
+function bloquePinta(){
+  if (!B.aperto) return '';
+  const R = B.righe || [], buone = R.filter((r) => !r.err), fatte = buone.filter((r) => r.stato === 'ok'), ko = buone.filter((r) => r.stato === 'err');
+  const da = buone.filter((r) => r.stato !== 'ok');
+  return '<div class="pbox" id="cBloque"><h2>★ Precio La Lista · cargar en bloque</h2>' +
+    '<div class="nota">Una línea por producto: <b class="mono">Lomo Saltado ; 15890</b> o <b class="mono">Lomo Saltado ; 15%</b>. También sirve la lista con «·» (<b class="mono">nombre · $carta · $socio</b>). El nombre como está en la carta, o el código.</div>' +
+    '<textarea id="cb_txt" rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace"' + (B.invio ? ' disabled' : '') + '>' + esc(B.testo) + '</textarea>' +
+    '<div class="row" style="margin-top:8px"><button class="pbt peq" data-ca="bl_ver"' + (B.invio ? ' disabled' : '') + '>Ver antes de guardar</button><button class="pbt peq" data-ca="bl_cierra"' + (B.invio ? ' disabled' : '') + '>Cerrar</button></div>' +
+    (B.righe ? '<table style="width:100%;margin-top:10px;border-collapse:collapse;font-size:13px"><tr style="text-align:left"><th>#</th><th>Producto</th><th style="text-align:right">Carta</th><th style="text-align:right">Socio</th><th style="text-align:right">Ahorro</th><th>Estado</th></tr>' +
+      R.map((r) => '<tr style="border-top:1px solid var(--border)' + (r.err ? ';color:#c0392b' : '') + '"><td>' + r.n + '</td><td>' + esc(r.p ? r.p.nombre : r.linea) + '</td>' +
+        '<td style="text-align:right">' + (r.p ? clp(r.p.precio) : '') + '</td><td style="text-align:right">' + (r.socio ? clp(r.socio) + (r.pct ? ' (' + r.pct + ' %)' : '') : '') + '</td>' +
+        '<td style="text-align:right">' + (r.socio && r.p ? '−' + Math.round((1 - r.socio / Number(r.p.precio)) * 1000) / 10 + ' %' : '') + '</td>' +
+        '<td>' + esc(r.err || (r.stato === 'ok' ? (r.esito || 'Guardado') : r.stato === 'err' ? r.esito : r.stato === 'va' ? 'Guardando…' : 'Listo para guardar')) + '</td></tr>').join('') + '</table>' +
+      '<div class="nota">' + buone.length + ' listas · ' + (R.length - buone.length) + ' rechazadas (no se guardan) · ' + fatte.length + ' guardadas' + (ko.length ? ' · ' + ko.length + ' con error' : '') + '.</div>' +
+      (da.length ? '<div class="row" style="margin-top:8px"><button class="pbt pri" data-ca="bl_guarda"' + (B.invio ? ' disabled' : '') + '>' + (ko.length && ko.length === da.length ? 'Reintentar ' + ko.length : 'Guardar ' + da.length + ' precios La Lista') + '</button></div>' : '')
+    : '') + '</div>';
+}
+async function bloqueGuarda(){
+  if (B.invio || !B.righe) return;
+  B.invio = true;
+  for (const r of B.righe) {
+    if (r.err || r.stato === 'ok') continue;
+    r.stato = 'va'; cartaPinta();
+    const body = { pin: SES.pin, gesto: 'precio_member', id_producto: r.p.id_producto, gesto_id: r.uid, valor: r.valor };
+    let x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);
+    if (x.status === 0) x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);   // stesso corpo, stessa chiave
+    const j = x.j || {};
+    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado'; }
+    else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar'); }
+    if (j.error === 'pin_jl_invalido' || j.error === 'pin_jl_bloqueado' || j.error === 'ruta_apagada') break;   // inutile seguire: lo dice la riga
+  }
+  B.invio = false;
+  await cartaCarica();
+  const ok = B.righe.filter((r) => r.stato === 'ok').length, ko = B.righe.filter((r) => r.stato === 'err').length;
+  toast(ko ? 'err' : 'ok', ok + ' guardados' + (ko ? ' · ' + ko + ' con error' : ''));
+  cartaPinta();
+}
+document.getElementById('cartaApp').addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'cb_txt') { B.testo = ev.target.value; } });
 async function cartaSalva(){
   const p = C.list.find((x) => x.id_producto === C.sel); if (!p) return;
   const e = [], gesti = [];
@@ -594,6 +674,10 @@ document.getElementById('cartaApp').addEventListener('click', async (ev) => {
   if (a === 'salva') { el.disabled = true; try { await cartaSalva(); } finally { el.disabled = false; } return; }
   if (a === 'cat') { C.cat = k; cartaPinta(); return; }
   if (a === 'veroff') { C.off = !C.off; cartaPinta(); if (C.off) { const o = document.getElementById('cOff'); if (o) o.scrollIntoView({ behavior:'smooth', block:'start' }); } return; }   // v1.1.2
+  if (a === 'bl_abre') { B.aperto = true; cartaPinta(); const d = document.getElementById('cBloque'); if (d) d.scrollIntoView({ behavior:'smooth', block:'start' }); return; }   // v1.7.1 · #120 · D-680
+  if (a === 'bl_cierra') { if (B.invio) return; B.aperto = false; B.righe = null; cartaPinta(); return; }
+  if (a === 'bl_ver') { const t = document.getElementById('cb_txt'); if (t) B.testo = t.value; B.righe = bloqueLeggi(B.testo); cartaPinta(); return; }
+  if (a === 'bl_guarda') { el.disabled = true; await bloqueGuarda(); return; }
   if (a === 'nuevo') { creaApri(); cartaPinta(); const d = document.getElementById('cNew'); if (d) d.scrollIntoView({ behavior:'smooth', block:'start' }); return; }   // v1.1.0
   if (a === 'nuevoNo') { C.nuevo = null; cartaPinta(); return; }
   if (a === 'nuevoSi') { await creaInvia(); return; }
