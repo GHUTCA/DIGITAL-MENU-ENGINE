@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.7.3</div>
+  <div id="ver">admin v1.7.4</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -583,6 +583,11 @@ function bloqueLeggi(testo){
       r.socio = n; r.valor = { precio_member: n }; }
     if (visti[p.id_producto]) { r.err = 'Repetido: ya está en la línea ' + visti[p.id_producto]; r.valor = null; return r; }
     visti[p.id_producto] = r.n;
+    /* v1.7.4 · banco 19:22 (deciso dal vertice): una riga che chiede il valore che il prodotto HA GIÀ (C.all: stessa forma, stesso numero) non
+       parte: «Ya está así». Così «Ver» + «Guardar» ripetuto su una lista già salvata non scrive righe nuove; un doppione nello storico viene
+       solo da un incidente di rete (al più uno per incidente). Cambiare forma (da % a prezzo, anche se il numero coincide) parte. */
+    const pmOra = Number(p.precio_member) > 0 ? Number(p.precio_member) : null, pctOra = Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : null;
+    if (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio)) { r.stato = 'igual'; r.esito = 'Ya está así'; return r; }
     /* v1.7.2 · 🔴 del banco 19:11: la chiave porta anche lo STATO DI PARTENZA del prodotto (il prezzo socio e la % di adesso, da C.all, che
        cartaCarica rilegge dopo ogni giro). Il ritento di una riga fallita parte dallo stesso stato ⇒ la stessa chiave; X → Y → X nella stessa
        pagina parte da Y ⇒ una chiave nuova, e il terzo carico si scrive (prima riusava quella del primo: PG «gia», il prezzo restava Y). */
@@ -594,7 +599,7 @@ function bloqueLeggi(testo){
 function bloquePinta(){
   if (!B.aperto) return '';
   const R = B.righe || [], buone = R.filter((r) => !r.err), fatte = buone.filter((r) => r.stato === 'ok'), ko = buone.filter((r) => r.stato === 'err');
-  const da = buone.filter((r) => r.stato !== 'ok');
+  const da = buone.filter((r) => r.stato !== 'ok' && r.stato !== 'igual'), uguali = buone.filter((r) => r.stato === 'igual');   // v1.7.4
   return '<div class="pbox" id="cBloque"><h2>★ Precio La Lista · cargar en bloque</h2>' +
     '<div class="nota">Una línea por producto: <b class="mono">Lomo Saltado ; 15890</b> o <b class="mono">Lomo Saltado ; 15%</b>. También sirve la lista con «·» (<b class="mono">nombre · $carta · $socio</b>). El nombre como está en la carta, o el código.</div>' +
     '<textarea id="cb_txt" rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace"' + (B.invio ? ' disabled' : '') + '>' + esc(B.testo) + '</textarea>' +
@@ -603,8 +608,8 @@ function bloquePinta(){
       R.map((r) => '<tr style="border-top:1px solid var(--border)' + (r.err ? ';color:#c0392b' : '') + '"><td>' + r.n + '</td><td>' + esc(r.p ? r.p.nombre : r.linea) + '</td>' +
         '<td style="text-align:right">' + (r.p ? clp(r.p.precio) : '') + '</td><td style="text-align:right">' + (r.socio ? clp(r.socio) + (r.pct ? ' (' + r.pct + ' %)' : '') : '') + '</td>' +
         '<td style="text-align:right">' + (r.socio && r.p ? '−' + Math.round((1 - r.socio / Number(r.p.precio)) * 1000) / 10 + ' %' : '') + '</td>' +
-        '<td>' + esc(r.err || (r.stato === 'ok' ? (r.esito || 'Guardado') : r.stato === 'err' ? r.esito : r.stato === 'va' ? 'Guardando…' : 'Listo para guardar')) + '</td></tr>').join('') + '</table>' +
-      '<div class="nota">' + buone.length + ' listas · ' + (R.length - buone.length) + ' rechazadas (no se guardan) · ' + fatte.length + ' guardadas' + (ko.length ? ' · ' + ko.length + ' con error' : '') + '.</div>' +
+        '<td>' + esc(r.err || (r.stato === 'ok' ? (r.esito || 'Guardado') : r.stato === 'igual' ? 'Ya está así' : r.stato === 'err' ? r.esito : r.stato === 'va' ? 'Guardando…' : 'Listo para guardar')) + '</td></tr>').join('') + '</table>' +
+      '<div class="nota">' + (buone.length - uguali.length) + ' listas · ' + (uguali.length ? uguali.length + ' ya están así (no se guardan) · ' : '') + (R.length - buone.length) + ' rechazadas (no se guardan) · ' + fatte.length + ' guardadas' + (ko.length ? ' · ' + ko.length + ' con error' : '') + '.</div>' +
       (da.length ? '<div class="row" style="margin-top:8px"><button class="pbt pri" data-ca="bl_guarda"' + (B.invio ? ' disabled' : '') + '>' + (ko.length && ko.length === da.length ? 'Reintentar ' + ko.length : 'Guardar ' + da.length + ' precios La Lista') + '</button></div>' : '')
     : '') + '</div>';
 }
@@ -612,7 +617,7 @@ async function bloqueGuarda(){
   if (B.invio || !B.righe) return;
   B.invio = true;
   for (const r of B.righe) {
-    if (r.err || r.stato === 'ok') continue;
+    if (r.err || r.stato === 'ok' || r.stato === 'igual') continue;   // v1.7.4: «Ya está así» non parte
     r.stato = 'va'; cartaPinta();
     const body = { pin: SES.pin, gesto: 'precio_member', id_producto: r.p.id_producto, gesto_id: r.uid, valor: r.valor };
     let x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);
@@ -621,7 +626,11 @@ async function bloqueGuarda(){
     /* v1.7.3 · banco 19:17 (deciso dal vertice): la chiave di una riga SALVATA si butta. Anche se la rilettura della carta si perde dopo X e
        dopo Y, la terza X non trova più la chiave della prima e ne conia una nuova. Il ritento di una riga FALLITA la tiene (non si cancella).
        Costo accettato: al più una riga uguale in più nello storico (append-only). */
-    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado'; if (r.chiave) delete B.uid[r.chiave]; }
+    /* v1.7.4 · banco 19:22 (deciso dal vertice): salvata una riga, si buttano TUTTE le chiavi di quel prodotto, non solo la sua (chiude le
+       quattro cadute di rete: una chiave rimasta da un'altra riga dello stesso prodotto non torna a dire «gia»). Una riga fallita di un ALTRO
+       prodotto tiene la sua. Dopo v1.7.4 la chiave si chiude: il resto si dichiara. */
+    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado';
+      const pref = r.p.id_producto + '|'; for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }
     else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar'); }
     if (j.error === 'pin_jl_invalido' || j.error === 'pin_jl_bloqueado' || j.error === 'ruta_apagada') break;   // inutile seguire: lo dice la riga
   }

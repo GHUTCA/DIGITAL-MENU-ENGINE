@@ -16,13 +16,16 @@ if (MUT === 5) muta("if (visti[p.id_producto]) {", 'if (false) {');
 if (MUT === 6) muta("if (dic !== carta) {", 'if (false) {');
 // ✏️ v1.7.2 · 🔴 del banco 19:11: X → Y → X nella stessa pagina. Mutante 7 = la chiave di v1.7.1 (solo prodotto + valore)
 // ✏️ v1.7.3 · banco 19:17: le due riletture perse. Mutante 8 = la chiave salvata non si butta (v1.7.2)
-if (MUT === 8) muta("if (r.chiave) delete B.uid[r.chiave]; }", '}');
+if (MUT === 8) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }", '}');
+// ✏️ v1.7.4 · banco 19:22. Mutante 9 = si butta solo la chiave della riga (v1.7.3) · mutante 10 = «Ya está así» tolto (la riga uguale parte)
+if (MUT === 9) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }", 'delete B.uid[r.chiave]; }');
+if (MUT === 10) muta("if (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio)) {", 'if (false) {');
 if (MUT === 7) muta("JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');", 'JSON.stringify(r.valor);');
 const ver = (html.match(/<div id="ver">([^<]+)<\/div>/) || [])[1];
 const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>', html.indexOf('<script>')));
 let v = 0, r = 0;
 const ok = (n, c, x) => { if (c) v++; else { r++; console.log('ROSSO', n, String(JSON.stringify(x)).slice(0, 300)); } };
-ok('preparazione: id="ver" = admin v1.7.3', ver === 'admin v1.7.3', ver);
+ok('preparazione: id="ver" = admin v1.7.4', ver === 'admin v1.7.4', ver);
 try { new vm.Script(script); ok('lo <script> compila', true); } catch (e) { ok('lo <script> compila', false, e.message); }
 // le funzioni dal testo vero: da «const B = {» fino a «async function cartaSalva»
 const da = script.indexOf('const B = { aperto:false'), a = script.indexOf('async function cartaSalva');
@@ -176,6 +179,75 @@ ok('i due rifiuti nuovi del bordo hanno il testo', !!ctx.CARTA_ERR.precio_member
   await carica('Lomo Saltado ; 14990');
   const x2 = await carica('Lomo Saltado ; 15890');
   ok('🩸 X scritta con la risposta persa → Y → X: la terza X si scrive (PG torna a X)', x1.stato === 'err' && stato['BKS-FON-001'].precio_member === 15890 && x2.esito === 'Guardado', { x1: x1.stato, stato: stato['BKS-FON-001'], esito: x2.esito });
+}
+/* ✏️ v1.7.4 · ① le quattro cadute di rete (banco 19:22 ⑤h2): X scritta con le due risposte perse E la rilettura persa, Y salvata con la
+   rilettura persa, poi X. Lo stato in C.all resta quello iniziale: la chiave della prima X (riga in errore) tornerebbe uguale. Salvata Y, si
+   buttano TUTTE le chiavi del prodotto ⇒ la terza X ha una chiave nuova e si scrive. Mutante 9 (solo la chiave di Y) ⇒ «gia», PG resta Y. */
+{
+  const pgChiavi = {}; const stato = { 'BKS-FON-001': { precio_member: null, descuento_pct: null } };
+  ctx.B.uid = {}; ctx.C = { all: carta.map((p) => Object.assign({}, p)), list: carta };
+  ctx.cartaCarica = async () => {};   // ogni rilettura si perde
+  let perdi = 0;
+  ctx.post = async (pth, body) => { const b = JSON.parse(JSON.stringify(body)); rete.push(b);
+    const ya = !!pgChiavi[b.gesto_id];
+    if (!ya) { pgChiavi[b.gesto_id] = 1; stato[b.id_producto] = { precio_member: b.valor.precio_member || null, descuento_pct: b.valor.descuento_pct || null }; }
+    if (perdi > 0) { perdi--; return { status: 0, j: null }; }
+    return { status: 200, j: { ok: true, ya: ya } }; };
+  const carica = async (t) => { ctx.B.righe = ctx.bloqueLeggi(t); await ctx.bloqueGuarda(); return ctx.B.righe[0]; };
+  perdi = 2; const x1 = await carica('Lomo Saltado ; 15890');
+  const y = await carica('Lomo Saltado ; 14990');
+  const x2 = await carica('Lomo Saltado ; 15890');
+  ok('🩸 ① quattro cadute: la terza X si scrive (PG torna a X), non «Ya estaba»', x1.stato === 'err' && y.stato === 'ok' && stato['BKS-FON-001'].precio_member === 15890 && x2.esito === 'Guardado' && x2.uid !== x1.uid,
+    { x1: x1.stato, y: y.stato, stato: stato['BKS-FON-001'], esito: x2.esito });
+  // una riga fallita di un ALTRO prodotto tiene la sua chiave anche se nel frattempo un prodotto diverso si salva
+  ctx.post = async (pth, body) => { rete.push(JSON.parse(JSON.stringify(body))); return body.id_producto === 'BKS-CER-001' ? { status: 0, j: null } : { status: 200, j: { ok: true, ya: false } }; };
+  const z = ctx.bloqueLeggi('Schop LOA – Entrenubes ; 4200\nSushi Avocado Maki ; 10990'); ctx.B.righe = z; await ctx.bloqueGuarda();
+  const z2 = ctx.bloqueLeggi('Schop LOA – Entrenubes ; 4200')[0];
+  ok('① la riga fallita di un altro prodotto tiene la sua chiave', z[0].stato === 'err' && z[1].stato === 'ok' && z2.uid === z[0].uid, [z[0].stato, z[1].stato, z[0].uid, z2.uid]);
+}
+/* ✏️ v1.7.4 · ③ perché lo stato di partenza resta nella chiave anche col «tutte le chiavi del prodotto»: X scritta con le risposte perse, Y
+   scritta con le risposte perse (nessun successo visto ⇒ nessuna chiave buttata), rilettura buona (C.all = Y), poi X. Senza lo stato (mutante 7)
+   la terza X riusa la chiave della prima ⇒ «gia», PG resta Y. */
+{
+  const pgChiavi = {}; const stato = { 'BKS-FON-001': { precio_member: null, descuento_pct: null } };
+  const cartaViva = () => carta.map((p) => p.id_producto === 'BKS-FON-001' ? Object.assign({}, p, stato['BKS-FON-001']) : p);
+  ctx.B.uid = {}; ctx.C = { all: cartaViva(), list: cartaViva() };
+  ctx.cartaCarica = async () => { ctx.C = { all: cartaViva(), list: cartaViva() }; };
+  let perdi = 0;
+  ctx.post = async (pth, body) => { const b = JSON.parse(JSON.stringify(body)); rete.push(b);
+    const ya = !!pgChiavi[b.gesto_id];
+    if (!ya) { pgChiavi[b.gesto_id] = 1; stato[b.id_producto] = { precio_member: b.valor.precio_member || null, descuento_pct: b.valor.descuento_pct || null }; }
+    if (perdi > 0) { perdi--; return { status: 0, j: null }; }
+    return { status: 200, j: { ok: true, ya: ya } }; };
+  const carica = async (t) => { ctx.B.righe = ctx.bloqueLeggi(t); await ctx.bloqueGuarda(); return ctx.B.righe[0]; };
+  perdi = 2; const x1 = await carica('Lomo Saltado ; 15890');
+  perdi = 2; const y = await carica('Lomo Saltado ; 14990');
+  const x2 = await carica('Lomo Saltado ; 15890');
+  ok('🩸 ③ X e Y scritte con le risposte perse, poi X: la terza X si scrive (PG torna a X)', x1.stato === 'err' && y.stato === 'err' && stato['BKS-FON-001'].precio_member === 15890 && x2.esito === 'Guardado',
+    { x1: x1.stato, y: y.stato, stato: stato['BKS-FON-001'], esito: x2.esito });
+}
+/* ✏️ v1.7.4 · ② «Ya está así»: la riga che chiede il valore che il prodotto ha già non parte. «Ver» + «Guardar» ripetuto su una lista già
+   salvata (rilettura buona) ⇒ 0 righe nuove. Mutante 10 (controllo tolto) ⇒ la lista riparte intera. */
+{
+  const pgChiavi = {}; const stato = {};
+  const cartaViva = () => carta.map((p) => stato[p.id_producto] ? Object.assign({}, p, stato[p.id_producto]) : Object.assign({}, p));
+  ctx.B.uid = {}; ctx.C = { all: cartaViva(), list: cartaViva() };
+  ctx.cartaCarica = async () => { ctx.C = { all: cartaViva(), list: cartaViva() }; };
+  let scritte = 0;
+  ctx.post = async (pth, body) => { const b = JSON.parse(JSON.stringify(body)); rete.push(b);
+    const ya = !!pgChiavi[b.gesto_id];
+    if (!ya) { pgChiavi[b.gesto_id] = 1; scritte++; stato[b.id_producto] = { precio_member: b.valor.precio_member || Math.round(Number(carta.find((p) => p.id_producto === b.id_producto).precio) * (100 - b.valor.descuento_pct) / 100 / 10) * 10, descuento_pct: b.valor.descuento_pct || null }; }
+    return { status: 200, j: { ok: true, ya: ya } }; };
+  const lista = 'Lomo Saltado ; 15890\nSushi Avocado Maki ; 15%\nSchop LOA – Entrenubes ; 4690';
+  ctx.B.righe = ctx.bloqueLeggi(lista); await ctx.bloqueGuarda();
+  ok('② il primo «Guardar»: 3 righe scritte', scritte === 3, scritte);
+  const di = scritte; rete.length = 0;
+  const R2 = ctx.bloqueLeggi(lista);
+  ok('🩸 ② «Ver» di nuovo: le tre righe dicono «Ya está así»', R2.every((x) => x.stato === 'igual' && x.esito === 'Ya está así'), R2.map((x) => x.stato));
+  ctx.B.righe = R2; await ctx.bloqueGuarda();
+  ok('🩸 ② «Guardar» ripetuto sulla lista già salvata: 0 chiamate, 0 righe nuove', rete.length === 0 && scritte === di, { chiamate: rete.length, nuove: scritte - di });
+  const R3 = ctx.bloqueLeggi('Sushi Avocado Maki ; 10970');   // stesso numero della %, forma diversa ⇒ parte
+  ok('② cambiare forma (da 15 % a $10.970) non è «Ya está así»', R3[0].stato !== 'igual' && !R3[0].err, R3[0]);
 }
 console.log((MUT ? 'MUTANTE ' + MUT + ' · ' : '') + v + ' verdi · ' + r + ' rossi');
 process.exit(r ? 1 : 0);
