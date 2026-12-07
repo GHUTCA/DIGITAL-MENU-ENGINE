@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.7.2</div>
+  <div id="ver">admin v1.7.3</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -587,7 +587,7 @@ function bloqueLeggi(testo){
        cartaCarica rilegge dopo ogni giro). Il ritento di una riga fallita parte dallo stesso stato ⇒ la stessa chiave; X → Y → X nella stessa
        pagina parte da Y ⇒ una chiave nuova, e il terzo carico si scrive (prima riusava quella del primo: PG «gia», il prezzo restava Y). */
     const chiave = p.id_producto + '|' + JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');
-    r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per (riga, stato di partenza), la stessa in ogni ritento
+    r.chiave = chiave; r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per (riga, stato di partenza), la stessa in ogni ritento
     return r;
   });
 }
@@ -618,7 +618,10 @@ async function bloqueGuarda(){
     let x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);
     if (x.status === 0) x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);   // stesso corpo, stessa chiave
     const j = x.j || {};
-    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado'; }
+    /* v1.7.3 · banco 19:17 (deciso dal vertice): la chiave di una riga SALVATA si butta. Anche se la rilettura della carta si perde dopo X e
+       dopo Y, la terza X non trova più la chiave della prima e ne conia una nuova. Il ritento di una riga FALLITA la tiene (non si cancella).
+       Costo accettato: al più una riga uguale in più nello storico (append-only). */
+    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado'; if (r.chiave) delete B.uid[r.chiave]; }
     else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar'); }
     if (j.error === 'pin_jl_invalido' || j.error === 'pin_jl_bloqueado' || j.error === 'ruta_apagada') break;   // inutile seguire: lo dice la riga
   }
