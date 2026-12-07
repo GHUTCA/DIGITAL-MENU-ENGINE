@@ -596,7 +596,8 @@ const PROP_ERR = { apagado:'Aún no activo · solo lectura', ruta_apagada:'Aún 
   pin_jl_bloqueado:'PIN bloqueado · espera', pin_jl_bloqueado_apparecchio:'PIN bloqueado · espera', firmante_no_autorizado:'Tu PIN no puede cambiar esto', version_cambiata:'Otro cambió esta propuesta · recargué',
   ya_existe:'Ya existe una propuesta con ese código', uid_reusado:'Error del panel · recarga la página', local_distinto:'Error del panel · recarga la página', fila_invalida:'Revisa los datos',
   pg_no_responde:'Las propuestas no responden · reintenta', contenitore_sin_grupos:'Este menú aún no tiene sus opciones completas',
-  strumento_inesistente:'Esta propuesta no existe · recarga', strumento_borrado:'Esta propuesta fue borrada · recarga', campo_invalido:'Revisa el regalo' };   // v1.6.5 · #120
+  strumento_inesistente:'Esta propuesta no existe · recarga', strumento_borrado:'Esta propuesta fue borrada · recarga', campo_invalido:'Revisa el regalo',
+  producto_inesistente:'Ese regalo no está en la carta · recarga', campo_sconosciuto:'Error del panel · recarga la página' };   // v1.6.5 · #120 (le firme finali di strumento_regalo_scrivi)
 const PROP_NUOVI = {
   evento:{ ico:'🎉', desc:'Una noche, un DJ, una fecha. Sale en el carrusel con su foto.', campi:(hoy)=>({ desde:'20:00', hasta:'23:59', fecha_desde:hoy, fecha_hasta:hoy, prioridad:1 }) },
   multiplo:{ ico:'🍸', desc:'Paga 1, lleva 2 en los productos que elijas, en su horario.', campi:()=>({ desde:'16:00', hasta:'20:00', multiplo:{ paga:1, lleva:2 }, badge:'En 2x1 ahora' }) },
