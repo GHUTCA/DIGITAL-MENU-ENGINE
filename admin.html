@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.6.4</div>
+  <div id="ver">admin v1.6.5</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -293,6 +293,7 @@ function esci(){ SES = null; try { sessionStorage.removeItem(SES_KEY); } catch (
 document.getElementById('salir').addEventListener('click', esci);
 const esGer = () => !!(SES && SES.cargo === 'gerente');
 const puedeCarta = () => !!(SES && SES.puede && SES.puede.carta_precio);
+const puedeSinPrecio = () => !!(SES && SES.puede && SES.puede.carta_sin_precio);   // v1.6.5 · #120 · ⑤c: il bordo lo dice solo a leva accesa
 
 /* ═══ GUSCIO ═══ */
 let TAB = 'prop';
@@ -361,7 +362,7 @@ async function cartaCarica(){
 const vsHa = (p) => !!p && Object.prototype.hasOwnProperty.call(p, 'visible_sala');   // v1.3.8: il bordo porta il campo? (prima di AUT-1275 no: niente casella)
 async function cartaGesto(p, gesto, valor){
   const body = { pin: SES.pin, gesto, id_producto: p.id_producto, gesto_id: uuid(), valor };
-  if (['menu_visible','visible_sala','precio','hora_inicio','activo'].includes(gesto)) body.base_ts = p.ts;
+  if (['menu_visible','visible_sala','precio','hora_inicio','activo','sin_precio'].includes(gesto)) body.base_ts = p.ts;   // v1.6.5: + sin_precio (GESTI_VERSIONE del bordo)
   let r = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);
   if (r.status === 0) r = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);   // stesso corpo, stessa chiave
   if (r.status === 0) { toast('err', 'La carta no respondió · reintenta'); return false; }
@@ -503,6 +504,9 @@ function cartaDettaglio(){
     '</div>' +
     '<div class="nota">Horas de 24 h: <b class="mono">03:00</b> es de madrugada, <b class="mono">15:00</b> de tarde. Puedes escribir solo los números (<b class="mono">330</b> → 03:30). Vacío en «Desde» = desde que abre; vacío en «Hasta» = cierra con su estación.</div>' +
     (p.sin_precio ? '<div class="nota" style="margin-top:6px">Este producto está «sin precio» por decisión: no se cambia desde aquí.</div>' : '') +
+    /* admin v1.6.5 · #120 · ⑤c · D-675: «a $0 por decisión» (el regalo del HH). Solo si el bordo lo permite a este PIN (`puede.carta_sin_precio`,
+       leva CARTA_SIN_PRECIO_ON del locale). Una versión nueva del producto con precio 0; sale de la venta a la carta del garzón. */
+    (!p.sin_precio && !dis && puedeSinPrecio() && p.categoria !== 'menu_contenitore' ? '<label class="ckl"><input type="checkbox" id="cf_sp"><span><b>Sin precio (regalo)</b><small>Queda a $0 por decisión, como el regalo del 2x1. El precio de arriba no se guarda. Para volver a venderlo se le pone precio de nuevo.</small></span></label>' : '') +
     (p.categoria === 'menu_contenitore' ? '' : '<label class="ckl"><input type="checkbox" id="cf_sm"' + (p.menu_visible === false ? ' checked' : '') + (dis ? ' disabled' : '') + '><span><b>Oculto en la carta</b><small>No sale en el QR <b>ni en la carta del garzón</b>: nadie lo puede pedir solo' + (vsHa(p) ? ' (salvo «Sí se vende en la sala», aquí abajo)' : '') + '. Si además va dentro de un menú (Menú del día…), ahí sigue saliendo, al precio del menú. Se guarda con «Guardar».</small></span></label>') +
     /* admin v1.3.9 · AUT-1275 (Alberto 27-nov, la Chelada: nascosta nel QR perché la si sceglie dentro la birra, ma il garzón la deve poter
        vendere da sola). `visible_sala` true = nella carta del mesero anche se nascosto nel QR; vuoto = segue «Oculto en la carta», come oggi.
@@ -518,7 +522,9 @@ async function cartaSalva(){
   const p = C.list.find((x) => x.id_producto === C.sel); if (!p) return;
   const e = [], gesti = [];
   const pr = (document.getElementById('cf_precio') || {}).value;
-  if (!p.sin_precio && pr !== '' && pr != null) { const n = Number(pr); if (!Number.isInteger(n) || n <= 0) e.push('El precio es un número entero mayor que cero.'); else if (n !== Number(p.precio)) gesti.push(['precio', n]); }
+  const sp = document.getElementById('cf_sp'), aCero = !!(sp && sp.checked && !p.sin_precio);   // v1.6.5 · #120 · ⑤c
+  if (aCero) gesti.push(['sin_precio', true]);
+  else if (!p.sin_precio && pr !== '' && pr != null) { const n = Number(pr); if (!Number.isInteger(n) || n <= 0) e.push('El precio es un número entero mayor que cero.'); else if (n !== Number(p.precio)) gesti.push(['precio', n]); }
   const ini = hhNorm((document.getElementById('cf_ini') || {}).value), fin = hhNorm((document.getElementById('cf_fin') || {}).value);
   if (ini == null || fin == null) e.push('Las horas van en 24 h, como 03:00 o 23:30.');
   else {
@@ -589,7 +595,8 @@ const PROP_PERCHE_P = { agotado:'No disponible', non_si_vende:'No se vende hoy',
 const PROP_ERR = { apagado:'Aún no activo · solo lectura', ruta_apagada:'Aún no activo · solo lectura', token_invalido:'Sin acceso al servidor', pin_jl_requerido:'Escribe tu PIN', pin_jl_invalido:'PIN incorrecto · vuelve a entrar',
   pin_jl_bloqueado:'PIN bloqueado · espera', pin_jl_bloqueado_apparecchio:'PIN bloqueado · espera', firmante_no_autorizado:'Tu PIN no puede cambiar esto', version_cambiata:'Otro cambió esta propuesta · recargué',
   ya_existe:'Ya existe una propuesta con ese código', uid_reusado:'Error del panel · recarga la página', local_distinto:'Error del panel · recarga la página', fila_invalida:'Revisa los datos',
-  pg_no_responde:'Las propuestas no responden · reintenta', contenitore_sin_grupos:'Este menú aún no tiene sus opciones completas' };
+  pg_no_responde:'Las propuestas no responden · reintenta', contenitore_sin_grupos:'Este menú aún no tiene sus opciones completas',
+  strumento_inesistente:'Esta propuesta no existe · recarga', strumento_borrado:'Esta propuesta fue borrada · recarga', campo_invalido:'Revisa el regalo' };   // v1.6.5 · #120
 const PROP_NUOVI = {
   evento:{ ico:'🎉', desc:'Una noche, un DJ, una fecha. Sale en el carrusel con su foto.', campi:(hoy)=>({ desde:'20:00', hasta:'23:59', fecha_desde:hoy, fecha_hasta:hoy, prioridad:1 }) },
   multiplo:{ ico:'🍸', desc:'Paga 1, lleva 2 en los productos que elijas, en su horario.', campi:()=>({ desde:'16:00', hasta:'20:00', multiplo:{ paga:1, lleva:2 }, badge:'En 2x1 ahora' }) },
@@ -640,7 +647,7 @@ async function propScrivi(tabla, fila, baseTs){
   if (j.ok === true) { if (j.avviso === 'contenitore_inexistente') toast('warn', 'Guardado · el menú aún no existe en la carta'); return j; }
   let t = PROP_ERR[j.error] || j.error || 'No se pudo guardar';
   if (j.error === 'firmante_no_autorizado' && Array.isArray(j.campos)) t += ' (' + j.campos.join(', ') + ')';
-  if (j.error === 'fila_invalida' && j.campo) t = 'Revisa ' + j.campo + (j.regla ? ': ' + j.regla : '');
+  if (j.error === 'fila_invalida' && j.campo) t = 'Revisa ' + (PROP_REG_CAMPO[j.campo] || j.campo) + (j.regla ? ': ' + j.regla : '');
   if (j.error === 'pin_jl_bloqueado' && j.faltan_s) t += ' ' + j.faltan_s + ' s';
   if (j.error === 'contenitore_sin_grupos' && Array.isArray(j.faltan)) t += ': falta ' + j.faltan.map((f) => f.rol).join(', ');
   toast('err', t);
@@ -763,6 +770,51 @@ function propSezioniHTML(parti, sp, dis, disB, ger, leva, s){
     PROP_SEZ.map((s) => scatola(s[0], s[1], s[2], parti.filter((p) => (p.rol || '') === s[0]))).join('') +
     (altre.length ? scatola('', 'Sin sección', '❔', altre) : '');
 }
+/* ═══ admin v1.6.5 · #120 · D-675 · IL RIQUADRO «REGALO» dello strumento 2x1 ═══
+   Il regalo vive nella sua tabella (`strumento_regalo`, una versione nuova a ogni Guardar; il bordo la legge da `strumento_regalo_vigente`
+   e la manda in `regali` del GET). Il bordo aggiunge da solo una riga a $0 al primo pedido del conto, se la leva `HH_REGALO_ON` del
+   locale è accesa e l'ora è dentro la «Franja del regalo». `regali` null = il bordo non ha potuto leggere ⇒ nessun campo (mai scrivere
+   alla cieca); assente = bordo senza regalo ⇒ il riquadro non c'è. Scrive solo il gerente (il bordo lo ricontrolla). Si salva col
+   «Guardar versión» di sempre, dopo lo strumento e i suoi prodotti. */
+const propRegaloV = (id) => { const L = P.d && P.d.regali; return Array.isArray(L) ? (L.find((x) => x.id_strumento === id) || null) : undefined; };
+const PROP_REG_CAMPO = { regalo_producto:'Qué regalo', regalo_desde:'Franja del regalo', regalo_hasta:'Franja del regalo', regalo_precio_fuera:'Precio fuera de franja', regalo_on:'Regalo automático' };
+function propRegaloHTML(r, ger, leva){
+  if (!P.d || P.d.regali === undefined) return '';
+  if (P.d.regali === null) return '<div class="pbox" style="margin-top:12px"><h2>🎁 Regalo</h2><div class="nota">No pude leer el regalo ahora. Recarga para verlo o cambiarlo.</div></div>';
+  const g = r._reg || propRegaloV(r.id_strumento) || {}, off = !(ger && leva) ? ' disabled' : '';
+  const pid = g.regalo_producto || '', pc = pid ? PRODUCTS().find((x) => x.id_producto === pid) : null;
+  return '<div class="pbox" style="margin-top:12px"><h2>🎁 Regalo</h2>' +
+    '<label class="ckl"><input type="checkbox" id="pf_rg_on"' + (g.regalo_on ? ' checked' : '') + off + '><span><b>Regalo automático</b><small>En la franja, el primer pedido de cada cuenta que lleve un producto de este 2x1 suma solo el regalo a $0. Va a cocina, sale en la precuenta como «Regalo» y no se quita sin el JL. Uno por cuenta.</small></span></label>' +
+    '<div class="row"><div class="fld" style="flex:1 1 220px"><label>Qué regalo</label><input list="propCartaL" id="pf_rg_prod" value="' + esc(pid) + '" placeholder="Código del producto…"' + off + '>' +
+      '<span class="nota">' + (pid ? (pc ? esc(pc.nombre) + (pc.sin_precio ? ' · sin precio' : ' · ' + clp(pc.precio)) : 'Este código no está en la carta activa') : 'Elige un producto de la carta') + '</span></div>' +
+    '<div class="fld"><label>Franja del regalo · desde</label>' + hhInput('id="pf_rg_d"', g.regalo_desde, !!off) + '</div>' +
+    '<div class="fld"><label>hasta</label>' + hhInput('id="pf_rg_h"', g.regalo_hasta, !!off) + '</div></div>' +
+    '<div class="row"><div class="fld"><label>Precio fuera de franja (opcional)</label><input type="number" inputmode="numeric" min="1" step="1" id="pf_rg_pf" value="' + esc(g.regalo_precio_fuera == null ? '' : g.regalo_precio_fuera) + '" style="width:130px"' + off + '></div></div>' +
+    '<div class="nota">La franja es la hora del pedido, con la misma noche después de medianoche. Fuera de la franja no se agrega nada solo: el precio de afuera es una referencia para venderlo a mano.' + (ger ? '' : ' El regalo lo cambia el gerente.') + '</div></div>';
+}
+/* il riquadro letto dal form (null = il riquadro non c'è o è in sola lettura) */
+function propRegaloLeggi(){
+  const on = document.getElementById('pf_rg_on'); if (!on || on.disabled) return null;
+  const v = (id) => ((document.getElementById(id) || {}).value || '').trim();
+  return { regalo_on: !!on.checked, regalo_producto: v('pf_rg_prod').toUpperCase() || null, d: v('pf_rg_d'), h: v('pf_rg_h'), pf: v('pf_rg_pf') };
+}
+/* la fila da scrivere, o { err } in spagnolo, o null se nulla è cambiato */
+function propRegaloFila(id, x){
+  if (!x) return null;
+  const d = hhNorm(x.d), h = hhNorm(x.h);
+  if (d == null || h == null) return { err:'La franja del regalo va en 24 h, como 17:00 o 20:00.' };
+  if (!d !== !h) return { err:'La franja del regalo lleva «desde» y «hasta», o ninguno.' };
+  if (d && d === h) return { err:'En la franja del regalo, «hasta» tiene que ser distinto de «desde».' };
+  let pf = null; if (x.pf !== '') { pf = Number(x.pf); if (!Number.isInteger(pf) || pf <= 0) return { err:'El precio fuera de franja es un número entero mayor que cero, o vacío.' }; }
+  if (x.regalo_on && !x.regalo_producto) return { err:'Elige qué regalo (un producto de la carta).' };
+  if (x.regalo_on && !d) return { err:'Con el regalo automático, la franja es obligatoria.' };
+  if (x.regalo_producto && !PRODUCTS().some((p) => p.id_producto === x.regalo_producto)) return { err:'El regalo tiene que ser un producto de la carta (' + x.regalo_producto + ' no está).' };
+  const fila = { local: LOCAL, id_strumento: id, regalo_on: x.regalo_on, regalo_producto: x.regalo_producto, regalo_desde: d || null, regalo_hasta: h || null, regalo_precio_fuera: pf };
+  const g = propRegaloV(id) || {};
+  const ug = !!g.regalo_on === fila.regalo_on && (g.regalo_producto || null) === fila.regalo_producto && (hhNorm(g.regalo_desde) || null) === fila.regalo_desde &&
+    (hhNorm(g.regalo_hasta) || null) === fila.regalo_hasta && (g.regalo_precio_fuera == null ? null : Number(g.regalo_precio_fuera)) === fila.regalo_precio_fuera;
+  return ug ? null : { fila };
+}
 function propDettaglio(){
   const r = (P.draft && P.draft.id_strumento === P.sel) ? P.draft : propRiga(P.sel); if (!r) return '';
   const s = propAdesso(r.id_strumento) || { parti:[] }, sp = Object.fromEntries((s.parti || []).map((p) => [p.id_producto, p]));
@@ -802,7 +854,7 @@ function propDettaglio(){
       /* admin v1.3.0 (Alberto 18-nov: «il carosello e l admin che lo amministra si chiudono oggi»): il video e l ordine del carrusel */
       (['evento','escena'].includes(r.tipo) ? '<div class="fld"><label>Video (enlace, opcional · la imagen es su portada)</label><input id="pf_vid" value="' + esc(md.video || '') + '"' + dis(false) + '></div>' +
         '<div class="fld"><label>Orden en el carrusel (1 = primero)</label><input type="number" min="1" id="pf_orden" value="' + esc(r.orden == null ? '' : r.orden) + '" style="width:110px"' + dis(false) + '></div>' : '') +
-    '</div></div>' + (r.tipo === 'evento' ? propDjHTML(r, dis) : '') +
+    '</div></div>' + (r.tipo === 'evento' ? propDjHTML(r, dis) : '') + (r.tipo === 'multiplo' ? propRegaloHTML(r, ger, leva) : '') +
     (conRol ? propSezioniHTML(parti, sp, dis, disB, ger, leva, propAdesso(r.id_strumento)) : (['evento','escena','fondo'].includes(r.tipo) && !parti.length ? '' :
     '<h2 style="margin-top:12px">Productos · ' + parti.length + '</h2><div class="ptw"><div>' +
       '<div class="pt h"><span>Producto</span><span>' + (conRol ? 'Grupo' : conPrezzo ? 'Precio' : 'Carta') + '</span><span>Desde</span><span>Hasta</span><span>Ahora</span><span></span></div>' +
@@ -887,6 +939,8 @@ function propLeggiForm(){
   }
   if (r.tipo === 'multiplo') n.multiplo = { paga: Number(v('pf_paga')), lleva: Number(v('pf_lleva')) };
   if (r.tipo === 'recargo') n.factor = Number(v('pf_factor'));
+  { const rg = propRegaloLeggi();   // v1.6.5 · #120: la bozza del riquadro «Regalo» sopravvive ad «Agregar» / «+ Precio»
+    if (rg) n._reg = { regalo_on: rg.regalo_on, regalo_producto: rg.regalo_producto, regalo_desde: rg.d, regalo_hasta: rg.h, regalo_precio_fuera: rg.pf === '' ? null : rg.pf }; }
   n._bad = bad;
   return n;
 }
@@ -960,7 +1014,9 @@ const propEq = (a, b) => JSON.stringify(a == null ? null : a) === JSON.stringify
 async function propSalva(){
   const r = propRiga(P.sel); if (!r) return;
   const n = propLeggiForm(), e = [];
-  if (n._bad.length) e.push('Las horas van en 24 h, como 03:00 o 23:30.'); delete n._bad;
+  if (n._bad.length) e.push('Las horas van en 24 h, como 03:00 o 23:30.'); delete n._bad; delete n._reg;
+  const reg = r.tipo === 'multiplo' ? propRegaloFila(r.id_strumento, propRegaloLeggi()) : null;   // v1.6.5 · #120
+  if (reg && reg.err) e.push(reg.err);
   /* le foto vivono nella NOSTRA casa: un link a Drive o a un altro host porterebbe Google dentro la carta per la porta di un dato (🟡 di 💵 EL GIRO, 8-nov) */
   const img = (document.getElementById('pf_img') || {}).value; const m0 = r.media || {};
   if (img && img.trim() !== (m0.poster || m0.imagen || '') && !IMG_OK.test(img.trim())) e.push(IMG_UP.on ? 'La imagen tiene que ser de menu.pinsita.cl o subida con «Subir imagen».' : 'La imagen tiene que estar en menu.pinsita.cl (súbela primero ahí).');
@@ -982,10 +1038,12 @@ async function propSalva(){
   });
   if (e.length) { P.err = e.join(' '); propPinta(); return; }
   const cambiS = PROP_COL_S.filter((k) => !propEq(n[k], r[k]));
-  if (!cambiS.length && !cambiP.length) { P.err = 'No hay cambios que guardar.'; propPinta(); return; }
+  if (!cambiS.length && !cambiP.length && !(reg && reg.fila)) { P.err = 'No hay cambios que guardar.'; propPinta(); return; }
   P.err = '';
   if (cambiS.length) { const j = await propScrivi('strumento', n, r.ts_registro); if (!j.ok) return; }
-  for (const c of cambiP) { const j = await propScrivi('strumento_parte', propFilaP(c.p, c.cambia), c.p.ts_registro); if (!j.ok) break; }
+  let okP = true;
+  for (const c of cambiP) { const j = await propScrivi('strumento_parte', propFilaP(c.p, c.cambia), c.p.ts_registro); if (!j.ok) { okP = false; break; } }
+  if (okP && reg && reg.fila) { const j = await propScrivi('strumento_regalo', reg.fila, null); if (!j.ok) return; }   // v1.6.5 · #120: nessun base_ts (il bordo lo rifiuta)
   P.draft = null; toast('ok', 'Guardado'); delete P.hist[P.sel]; await propCarica(); propStoria(P.sel);
 }
 async function propStoria(id){
