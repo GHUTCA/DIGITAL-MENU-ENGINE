@@ -16,16 +16,19 @@ if (MUT === 5) muta("if (visti[p.id_producto]) {", 'if (false) {');
 if (MUT === 6) muta("if (dic !== carta) {", 'if (false) {');
 // ✏️ v1.7.2 · 🔴 del banco 19:11: X → Y → X nella stessa pagina. Mutante 7 = la chiave di v1.7.1 (solo prodotto + valore)
 // ✏️ v1.7.3 · banco 19:17: le due riletture perse. Mutante 8 = la chiave salvata non si butta (v1.7.2)
-if (MUT === 8) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }", '}');
+if (MUT === 8) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k];", '');
 // ✏️ v1.7.4 · banco 19:22. Mutante 9 = si butta solo la chiave della riga (v1.7.3) · mutante 10 = «Ya está así» tolto (la riga uguale parte)
-if (MUT === 9) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }", 'delete B.uid[r.chiave]; }');
-if (MUT === 10) muta("if (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio)) {", 'if (false) {');
+if (MUT === 9) muta("for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k];", 'delete B.uid[r.chiave];');
+if (MUT === 10) muta("(r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio))) {", 'false) {');
+// ✏️ v1.7.5 · banco giro 4 (19:34). Mutante 11 = C.all non prende il valore salvato (v1.7.4) · mutante 12 = nessun «in dubbio» dopo un errore
+if (MUT === 11) muta("if (q.id_producto === r.p.id_producto) { q.precio_member = r.socio; q.descuento_pct = r.pct || null; q.pm_dubbio = false; }", '{}');
+if (MUT === 12) muta("if (q.id_producto === r.p.id_producto) q.pm_dubbio = true;", '{}');
 if (MUT === 7) muta("JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');", 'JSON.stringify(r.valor);');
 const ver = (html.match(/<div id="ver">([^<]+)<\/div>/) || [])[1];
 const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>', html.indexOf('<script>')));
 let v = 0, r = 0;
 const ok = (n, c, x) => { if (c) v++; else { r++; console.log('ROSSO', n, String(JSON.stringify(x)).slice(0, 300)); } };
-ok('preparazione: id="ver" = admin v1.7.4', ver === 'admin v1.7.4', ver);
+ok('preparazione: id="ver" = admin v1.7.5', ver === 'admin v1.7.5', ver);
 try { new vm.Script(script); ok('lo <script> compila', true); } catch (e) { ok('lo <script> compila', false, e.message); }
 // le funzioni dal testo vero: da «const B = {» fino a «async function cartaSalva»
 const da = script.indexOf('const B = { aperto:false'), a = script.indexOf('async function cartaSalva');
@@ -54,7 +57,7 @@ ctx.C = { all: carta, list: carta };
 ok('🩸 il bottone: con la leva (la lista porta precio_member) sì', ctx.bloqueHa() === true);
 ctx.C = { all: carta.map((p) => { const q = Object.assign({}, p); delete q.precio_member; delete q.descuento_pct; return q; }) };
 ok('🩸 il bottone: senza la leva (la lista non porta precio_member) no', ctx.bloqueHa() === false);
-ctx.C = { all: carta, list: carta };
+ctx.C = { all: carta.map((p) => Object.assign({}, p)), list: carta };   // ✏️ v1.7.5: una copia, perché un «Guardar» riuscito ora scrive in C.all
 const testo = [
   'Lomo Saltado ; 15890',                                   // 1 ok
   'sushi avocado maki;15%',                                 // 2 ok, spazi e maiuscole, %
@@ -248,6 +251,65 @@ ok('i due rifiuti nuovi del bordo hanno il testo', !!ctx.CARTA_ERR.precio_member
   ok('🩸 ② «Guardar» ripetuto sulla lista già salvata: 0 chiamate, 0 righe nuove', rete.length === 0 && scritte === di, { chiamate: rete.length, nuove: scritte - di });
   const R3 = ctx.bloqueLeggi('Sushi Avocado Maki ; 10970');   // stesso numero della %, forma diversa ⇒ parte
   ok('② cambiare forma (da 15 % a $10.970) non è «Ya está así»', R3[0].stato !== 'igual' && !R3[0].err, R3[0]);
+}
+/* ✏️ v1.7.5 · IL MONDO EMULATO (sul modello del banco della seconda testa, BANCO_PREZZO_SOCIO_ADMIN ⑥): PG append-only con la semantica di
+   producto_precio_member_scrivi (uid nuovo ⇒ scritto · stesso uid ⇒ gia) e una lista di guasti, una per richiesta, in ordine, ANCHE la
+   rilettura (cartaCarica): 'ok' · 'giu_prima' (niente scritto) · 'giu_dopo' (scritto, la risposta si perde). Rilettura persa ⇒ C.all resta. */
+function mondo() {
+  const W = { storia: [], uid: {}, guasti: [] };
+  const base = carta.map((p) => Object.assign({}, p));
+  W.vista = () => base.map((p) => { const u = W.storia.filter((s) => s.id === p.id_producto).pop(); if (!u) return Object.assign({}, p);
+    const pct = u.valor.descuento_pct || null; return Object.assign({}, p, { precio_member: pct ? Math.round(p.precio * (100 - pct) / 100 / 10) * 10 : u.valor.precio_member, descuento_pct: pct }); });
+  W.pm = (id) => { const u = W.storia.filter((s) => s.id === id).pop(); return u ? JSON.stringify(u.valor) : null; };
+  ctx.B.uid = {}; ctx.B.righe = null; ctx.C = { all: W.vista(), list: W.vista(), stato: '' };
+  ctx.cartaCarica = async () => { const g = W.guasti.length ? W.guasti.shift() : 'ok'; if (g !== 'ok') { ctx.C.stato = 'red'; return; } ctx.C = { all: W.vista(), list: W.vista(), stato: '' }; };
+  ctx.post = async (pth, body) => { const g = W.guasti.length ? W.guasti.shift() : 'ok'; const b = JSON.parse(JSON.stringify(body)); rete.push(b);
+    if (g === 'giu_prima') return { status: 0, j: null };
+    const ya = !!W.uid[b.gesto_id]; if (!ya) { W.uid[b.gesto_id] = 1; W.storia.push({ id: b.id_producto, valor: b.valor, uid: b.gesto_id }); }
+    if (g === 'giu_dopo') return { status: 0, j: null };
+    return { status: 200, j: { ok: true, ya: ya } }; };
+  W.giro = async (t, guasti) => { W.guasti = guasti.slice(); ctx.B.righe = ctx.bloqueLeggi(t); await ctx.bloqueGuarda(); W.guasti = []; return ctx.B.righe[0]; };
+  return W;
+}
+const LX = 'Lomo Saltado ; 15890', LY = 'Lomo Saltado ; 14990', vX = JSON.stringify({ precio_member: 15890 });
+{ // ④ una caduta sola (il 🔴 del giro 4): X salvata, Y salvata con la rilettura PERSA, poi X ⇒ PG a X (prima: «Ya está así», PG a Y)
+  const W = mondo();
+  await W.giro(LX, ['ok', 'ok']); await W.giro(LY, ['ok', 'giu_prima']); const x2 = await W.giro(LX, ['ok', 'ok']);
+  ok('🩸 ④ una caduta (rilettura persa dopo Y): la terza X si scrive, PG a X', W.pm('BKS-FON-001') === vX && x2.esito === 'Guardado', [W.pm('BKS-FON-001'), x2.esito]);
+}
+{ // ⑤ un errore mette il prodotto in dubbio: X salvata, Y scritta con le due risposte perse e la rilettura persa, poi X ⇒ PG a X
+  const W = mondo();
+  await W.giro(LX, ['ok', 'ok']); await W.giro(LY, ['giu_dopo', 'giu_dopo', 'giu_prima']); const x2 = await W.giro(LX, ['ok', 'ok']);
+  ok('🩸 ⑤ Y con esito ignoto e rilettura persa: X non dice «Ya está así», PG a X', W.pm('BKS-FON-001') === vX && x2.esito === 'Guardado', [W.pm('BKS-FON-001'), x2.esito]);
+}
+{ // ⑥ un altro telefono cambia il prodotto (la scheda): X salvata, l'altro mette Y, rilettura buona, X ⇒ si scrive (non «Ya está así»)
+  const W = mondo();
+  await W.giro(LX, ['ok', 'ok']);
+  W.storia.push({ id: 'BKS-FON-001', valor: { precio_member: 14990 }, uid: 'altro-telefono' }); await ctx.cartaCarica();
+  const x2 = await W.giro(LX, ['ok', 'ok']);
+  ok('🩸 ⑥ un altro telefono mette Y, rilettura buona, X: PG a X', W.pm('BKS-FON-001') === vX && x2.esito === 'Guardado', [W.pm('BKS-FON-001'), x2.esito]);
+  // e se l'altro telefono rimette X: «Ya está así», nessuna chiamata
+  W.storia.push({ id: 'BKS-FON-001', valor: { precio_member: 15890 }, uid: 'altro-telefono-2' }); await ctx.cartaCarica(); rete.length = 0;
+  const x3 = await W.giro(LX, ['ok']);
+  ok('⑥ l\'altro telefono ha già messo X: «Ya está así», 0 chiamate', x3.stato === 'igual' && rete.length === 0, [x3.stato, rete.length]);
+}
+{ /* ⑧ perché le chiavi del prodotto si buttano ancora (mutanti 8 e 9): il prodotto PARTE da Y.
+     8: Y → X ok → Y ok → X: la terza X parte da Y come la prima ⇒ stessa chiave se non si butta ⇒ «gia», PG resta Y.
+     9: Y → X scritta con le risposte perse (la riga tiene la chiave) + rilettura buona → Y ok → X: la chiave della X fallita tornerebbe ⇒ «gia». */
+  const W = mondo(); W.storia.push({ id: 'BKS-FON-001', valor: { precio_member: 14990 }, uid: 'seme' }); ctx.C = { all: W.vista(), list: W.vista(), stato: '' };
+  await W.giro(LX, ['ok', 'ok']); await W.giro(LY, ['ok', 'ok']); const x2 = await W.giro(LX, ['ok', 'ok']);
+  ok('🩸 ⑧ da Y: X → Y → X, la terza X si scrive (PG a X)', W.pm('BKS-FON-001') === vX && x2.esito === 'Guardado', [W.pm('BKS-FON-001'), x2.esito]);
+  const W2 = mondo(); W2.storia.push({ id: 'BKS-FON-001', valor: { precio_member: 14990 }, uid: 'seme' }); ctx.C = { all: W2.vista(), list: W2.vista(), stato: '' };
+  const x1 = await W2.giro(LX, ['giu_dopo', 'giu_dopo', 'ok']); await W2.giro(LY, ['ok', 'ok']); const x3 = await W2.giro(LX, ['ok', 'ok']);
+  ok('🩸 ⑧ da Y: X scritta con risposte perse, Y salvata, X: PG a X', x1.stato === 'err' && W2.pm('BKS-FON-001') === vX && x3.esito === 'Guardado', [x1.stato, W2.pm('BKS-FON-001'), x3.esito]);
+}
+{ // ⑦ IL GIRO A TAPPETO (criterio del banco): ogni combinazione di cadute nei passi X e Y, la terza X a rete buona. Il caso sbagliato più corto ≥ 6 cadute.
+  const opz = []; for (const p1 of ['ok', 'giu_prima', 'giu_dopo']) for (const p2 of (p1 === 'ok' ? [null] : ['ok', 'giu_prima', 'giu_dopo'])) for (const g of ['ok', 'giu_prima']) opz.push([p1, p2, g].filter((x) => x !== null));
+  const cad = (s) => s.filter((x) => x !== 'ok').length; let min = null, sb = 0, n = 0;
+  for (const s1 of opz) for (const s2 of opz) { n++; const W = mondo(); await W.giro(LX, s1); await W.giro(LY, s2); await W.giro(LX, ['ok', 'ok']);
+    if (W.pm('BKS-FON-001') !== vX) { sb++; const c = cad(s1) + cad(s2); if (min === null || c < min) min = c; } }
+  console.log('  ⑦ tappeto: ' + n + ' combinazioni · ' + sb + ' sbagliate · il più corto ' + min + ' cadute');
+  ok('🩸 ⑦ tappeto: 196 combinazioni, il caso sbagliato più corto vuole almeno 6 cadute', n === 196 && (min === null || min >= 6), { n, sb, min });
 }
 console.log((MUT ? 'MUTANTE ' + MUT + ' · ' : '') + v + ' verdi · ' + r + ' rossi');
 process.exit(r ? 1 : 0);

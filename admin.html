@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.7.4</div>
+  <div id="ver">admin v1.7.5</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -587,7 +587,7 @@ function bloqueLeggi(testo){
        parte: «Ya está así». Così «Ver» + «Guardar» ripetuto su una lista già salvata non scrive righe nuove; un doppione nello storico viene
        solo da un incidente di rete (al più uno per incidente). Cambiare forma (da % a prezzo, anche se il numero coincide) parte. */
     const pmOra = Number(p.precio_member) > 0 ? Number(p.precio_member) : null, pctOra = Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : null;
-    if (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio)) { r.stato = 'igual'; r.esito = 'Ya está así'; return r; }
+    if (p.pm_dubbio !== true && (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio))) { r.stato = 'igual'; r.esito = 'Ya está así'; return r; }   // v1.7.5: mai su un valore in dubbio
     /* v1.7.2 · 🔴 del banco 19:11: la chiave porta anche lo STATO DI PARTENZA del prodotto (il prezzo socio e la % di adesso, da C.all, che
        cartaCarica rilegge dopo ogni giro). Il ritento di una riga fallita parte dallo stesso stato ⇒ la stessa chiave; X → Y → X nella stessa
        pagina parte da Y ⇒ una chiave nuova, e il terzo carico si scrive (prima riusava quella del primo: PG «gia», il prezzo restava Y). */
@@ -630,8 +630,15 @@ async function bloqueGuarda(){
        quattro cadute di rete: una chiave rimasta da un'altra riga dello stesso prodotto non torna a dire «gia»). Una riga fallita di un ALTRO
        prodotto tiene la sua. Dopo v1.7.4 la chiave si chiude: il resto si dichiara. */
     if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado';
-      const pref = r.p.id_producto + '|'; for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k]; }
-    else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar'); }
+      const pref = r.p.id_producto + '|'; for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k];
+      /* v1.7.5 · 🔴 del banco giro 4 (19:34): la porta ha detto ok ⇒ il prodotto in C.all porta SUBITO il valore appena salvato (prezzo socio e %,
+         come li comporrebbe la vista). «Ya está así» e lo stato di partenza non dipendono più dalla rilettura: persa, C.all dice comunque il vero.
+         Una riga in errore NON tocca C.all (non si sa se PG ha scritto: lo dirà la rilettura). */
+      for (const q of (C.all || [])) if (q.id_producto === r.p.id_producto) { q.precio_member = r.socio; q.descuento_pct = r.pct || null; q.pm_dubbio = false; } }
+    else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar');
+      /* v1.7.5: dopo un errore non si sa se PG ha scritto ⇒ il prodotto in C.all è IN DUBBIO finché una rilettura buona non lo sostituisce
+         (cartaCarica rifà gli oggetti): «Ya está así» non si fida di un valore in dubbio. Il valore non si tocca. */
+      for (const q of (C.all || [])) if (q.id_producto === r.p.id_producto) q.pm_dubbio = true; }
     if (j.error === 'pin_jl_invalido' || j.error === 'pin_jl_bloqueado' || j.error === 'ruta_apagada') break;   // inutile seguire: lo dice la riga
   }
   B.invio = false;
