@@ -197,7 +197,7 @@
   <main class="main" id="propApp"></main>
   <main class="main" id="cartaApp" hidden></main>
   <main class="main" id="colApp" hidden></main>
-  <div id="ver">admin v1.6.5</div>
+  <div id="ver">admin v1.7.5</div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -315,7 +315,7 @@ const C = { list:null, all:null, off:false, at:0, stato:'', q:'', cat:'todas', s
 const CARTA_ERR = { version_cambiata:'Otro cambió este producto · recargué', firmante_no_autorizado:'Tu PIN no puede cambiar la carta', pin_jl_invalido:'PIN incorrecto · vuelve a entrar',
   pin_jl_bloqueado:'PIN bloqueado · espera', producto_desconocido:'El producto no está en la carta', pg_no_responde:'La carta no responde · reintenta', precio_invalido:'Precio inválido', hora_invalida:'Hora inválida',
   ruta_apagada:'La carta aún no está activa', nombre_invalido:'El nombre va de 2 a 60 letras, sin espacios al inicio ni al final', categoria_desconocida:'Esa categoría no está en la carta',
-  descripcion_invalida:'La descripción va hasta 300 letras', id_producto_invalido:'El código no es válido (ej. BKS-MOJ-012)', id_en_uso:'Ese código ya existe', valor_invalido:'Revisa los datos', gesto_id_ajeno:'Error del panel · recarga la página', token_invalido:'Sin acceso al servidor' };
+  descripcion_invalida:'La descripción va hasta 300 letras', id_producto_invalido:'El código no es válido (ej. BKS-MOJ-012)', id_en_uso:'Ese código ya existe', valor_invalido:'Revisa los datos', descuento_invalido:'El descuento va de 1 a 90 %', precio_member_no_menor:'El precio La Lista tiene que ser menor que el precio de la carta', producto_sin_precio:'Un producto sin precio no tiene precio La Lista', gesto_id_ajeno:'Error del panel · recarga la página', token_invalido:'Sin acceso al servidor' };
 const PRODUCTS = () => (C.list || []);
 /* v1.2 · cosa dice la riga sotto il nome. I contenitori (Menú del día…) li accende e spegne il JL dalla sua app, nella fascia del menú. */
 /* v1.2.2 · l'orario del prodotto adesso, a Santiago, anche oltre la mezzanotte (la stessa regola di inOrario del QR). Senza orario ⇒ dentro. */
@@ -390,8 +390,9 @@ function cartaPinta(){
   app.innerHTML =
     (C.stato ? '<div class="pban err">Lo que ves puede estar viejo: no pude recargar (' + esc(CARTA_ERR[C.stato] || C.stato) + ').</div>' : '') +
     (!scrive ? '<div class="pban">Tu PIN puede ver la carta, pero no cambiarla.</div>' : '') +
-    '<div class="ptop"><h1>Carta · ' + C.list.length + ' productos</h1><div class="row">' + (puedeCrear() && !C.nuevo ? '<button class="pbt peq pri" data-ca="nuevo">+ Producto</button>' : '') + (OFF.length ? '<button class="pbt peq" data-ca="veroff" aria-pressed="' + C.off + '">' + (C.off ? 'Ocultar desactivados' : 'Ver desactivados · ' + OFF.length) + '</button>' : '') + '<button class="pbt peq" data-ca="recarga">Recargar</button></div></div>' +
+    '<div class="ptop"><h1>Carta · ' + C.list.length + ' productos</h1><div class="row">' + (puedeCrear() && !C.nuevo ? '<button class="pbt peq pri" data-ca="nuevo">+ Producto</button>' : '') + (bloqueHa() && !B.aperto ? '<button class="pbt peq" data-ca="bl_abre">★ Cargar en bloque</button>' : '') + (OFF.length ? '<button class="pbt peq" data-ca="veroff" aria-pressed="' + C.off + '">' + (C.off ? 'Ocultar desactivados' : 'Ver desactivados · ' + OFF.length) + '</button>' : '') + '<button class="pbt peq" data-ca="recarga">Recargar</button></div></div>' +
     (C.nuevo ? cartaNuovoModulo() : '') +
+    (bloqueHa() ? bloquePinta() : '') +   // v1.7.1 · #120 · D-680
     '<div class="cbar"><input type="search" id="cq" placeholder="Buscar producto…" value="' + esc(C.q) + '"></div>' +
     '<div class="fil">' + ['todas'].concat(cats).map((c) => '<button class="fc' + (C.cat === c ? ' on' : '') + '" data-ca="cat" data-k="' + esc(c) + '">' + esc(c === 'todas' ? 'Todas' : c.charAt(0).toUpperCase() + c.slice(1)) + '</button>').join('') + '</div>' +
     (C.sel ? cartaDettaglio() : '') +
@@ -507,6 +508,7 @@ function cartaDettaglio(){
     /* admin v1.6.5 · #120 · ⑤c · D-675: «a $0 por decisión» (el regalo del HH). Solo si el bordo lo permite a este PIN (`puede.carta_sin_precio`,
        leva CARTA_SIN_PRECIO_ON del locale). Una versión nueva del producto con precio 0; sale de la venta a la carta del garzón. */
     (!p.sin_precio && !dis && puedeSinPrecio() && p.categoria !== 'menu_contenitore' ? '<label class="ckl"><input type="checkbox" id="cf_sp"><span><b>Sin precio (regalo)</b><small>Queda a $0 por decisión, como el regalo del 2x1. El precio de arriba no se guarda. Para volver a venderlo se le pone precio de nuevo.</small></span></label>' : '') +
+    listaCampi(p, dis) +
     (p.categoria === 'menu_contenitore' ? '' : '<label class="ckl"><input type="checkbox" id="cf_sm"' + (p.menu_visible === false ? ' checked' : '') + (dis ? ' disabled' : '') + '><span><b>Oculto en la carta</b><small>No sale en el QR <b>ni en la carta del garzón</b>: nadie lo puede pedir solo' + (vsHa(p) ? ' (salvo «Sí se vende en la sala», aquí abajo)' : '') + '. Si además va dentro de un menú (Menú del día…), ahí sigue saliendo, al precio del menú. Se guarda con «Guardar».</small></span></label>') +
     /* admin v1.3.9 · AUT-1275 (Alberto 27-nov, la Chelada: nascosta nel QR perché la si sceglie dentro la birra, ma il garzón la deve poter
        vendere da sola). `visible_sala` true = nella carta del mesero anche se nascosto nel QR; vuoto = segue «Oculto en la carta», come oggi.
@@ -518,6 +520,134 @@ function cartaDettaglio(){
       : '<div class="capa"><button class="pbt dan" data-ca="apaga">Desactivar producto</button><span class="nota">Lo puedes volver a activar desde «Ver desactivados».</span></div>')) +
   '</div>';
 }
+/* v1.3.6 · IL PREZZO LA LISTA (🎟 D-567 · ⚙️ gesto `precio_member` di POST /cartaAdmin, `arq-carta-precio-member` @3ef1fec, 26-nov):
+   un prezzo per il socio, scritto (CLP) OPPURE come sconto sul listino (1-90 %), mai tutti e due; tutti e due vuoti = si toglie.
+   Si mostra SOLO se la lista del bordo porta il campo (`precio_member` in GET /cartaAdmin): senza, non si saprebbe cosa c'è oggi, e un campo
+   vuoto direbbe il falso. Il prezzo che vede il cliente lo calcola la vista (anche dalla %, arrotondato a $10). Leva spenta ⇒ `ruta_apagada`. */
+const listaHa = (p) => !!p && Object.prototype.hasOwnProperty.call(p, 'precio_member') && p.categoria !== 'menu_contenitore' && !p.sin_precio;
+const listaOra = (p) => { const pct = Number(p.descuento_pct) || 0; return pct > 0 ? { pr:'', pct:String(pct) } : { pr: Number(p.precio_member) > 0 ? String(Number(p.precio_member)) : '', pct:'' }; };
+function listaCampi(p, dis){
+  if (!listaHa(p)) return '';
+  const o = listaOra(p), vede = Number(p.precio_member) > 0 ? clp(p.precio_member) : '';
+  return '<div class="row" style="margin-top:12px">' +
+    '<div class="fld"><label>★ Precio La Lista (CLP)</label><input type="number" inputmode="numeric" min="1" step="1" id="cf_lpr" value="' + esc(o.pr) + '" style="width:130px"' + (dis ? ' disabled' : '') + '></div>' +
+    '<div class="fld"><label>o descuento (%)</label><input type="number" inputmode="numeric" min="1" max="90" step="1" id="cf_lpct" value="' + esc(o.pct) + '" style="width:90px"' + (dis ? ' disabled' : '') + '></div></div>' +
+    '<div class="nota">Lo que paga un socio de La Lista. Escribe el precio <b>o</b> el descuento, no los dos. Vacíos los dos = sin precio La Lista.' + (vede ? ' Hoy el socio ve <b>' + esc(vede) + '</b>.' : '') + '</div>';
+}
+/* → [] (niente da fare) · [['precio_member', valor]] · o {err} */
+function listaGesto(p){
+  if (!listaHa(p) || !document.getElementById('cf_lpr')) return [];
+  const a = String(document.getElementById('cf_lpr').value || '').trim(), b = String((document.getElementById('cf_lpct') || {}).value || '').trim();
+  const o = listaOra(p);
+  if (a === o.pr && b === o.pct) return [];
+  if (a && b) return { err:'Precio La Lista: escribe el precio o el descuento, no los dos.' };
+  if (a) { const n = Number(a); if (!Number.isInteger(n) || n <= 0) return { err:'El precio La Lista es un número entero mayor que cero.' };
+    const base = Number((document.getElementById('cf_precio') || {}).value) || Number(p.precio);   // il precio nuovo, se cambia nello stesso «Guardar»
+    if (n >= base) return { err:'El precio La Lista tiene que ser menor que el precio de la carta.' }; return [['precio_member', { precio_member:n }]]; }
+  if (b) { const n = Number(b); if (!Number.isInteger(n) || n < 1 || n > 90) return { err:'El descuento va de 1 a 90 %.' }; return [['precio_member', { descuento_pct:n }]]; }
+  return [['precio_member', null]];
+}
+/* ═══ v1.7.1 · #120 · D-680 (Alberto 18:37: «caricherò 26 prezzi socio») · «★ Cargar en bloque» il prezzo La Lista di tanti prodotti.
+   Stessa leva e stessa porta del campo nella scheda: compare solo se la lista del bordo porta `precio_member` (CARTA_MEMBER_PG_ON accesa)
+   e se il PIN può cambiare la carta. Niente rotta nuova: UN gesto `precio_member` di POST /cartaAdmin per riga (producto_precio_member_scrivi).
+   ① si incolla «producto ; precio socio» (o «producto ; 15%»), una riga per prodotto; vanno anche «·», tab, e la riga di COMERCIAL
+      «nombre · $carta · $socio» (allora la carta scritta deve essere quella di oggi);
+   ② anteprima: prezzo di carta, prezzo socio, sconto. Si rifiuta la riga che non trova UN prodotto (nome senza accenti e spazi doppi, o il
+      código), quella senza prezzo, quella con prezzo socio ≥ carta, la % fuori da 1-90, il prodotto ripetuto;
+   ③ «Guardar»: le righe buone, una alla volta. La chiave (gesto_id) nasce UNA volta per riga (prodotto + valore) e si riusa in ogni
+      ritento: il bordo risponde «ya» e non scrive due volte. L'esito si vede riga per riga; «Reintentar» rimanda solo quelle fallite. */
+const B = { aperto:false, testo:'', righe:null, uid:{}, invio:false };
+const bloqueHa = () => puedeCarta() && (C.all || []).some((p) => Object.prototype.hasOwnProperty.call(p, 'precio_member'));
+const bNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim();
+const bNum = (s) => { const t = String(s || '').replace(/[$\s.]/g, '').replace(/,/g, ''); return /^\d+$/.test(t) ? Number(t) : NaN; };
+function bloqueLeggi(testo){
+  const prodotti = (C.all || []).filter((p) => p.categoria !== 'menu_contenitore');
+  const visti = {};
+  return String(testo || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l, i) => {
+    const r = { n: i + 1, linea: l, err: '', p: null, valor: null, socio: null, pct: null, esito: '', stato: '' };
+    const parti = l.split(/\s*(?:;|\t|·)\s*/).map((x) => x.trim()).filter((x) => x !== '');
+    if (parti.length < 2 || parti.length > 3) { r.err = 'Escribe «producto ; precio socio»'; return r; }
+    const nom = parti[0], val = parti[parti.length - 1];
+    const k = bNorm(nom), kid = nom.trim().toUpperCase();
+    const trovati = prodotti.filter((p) => p.id_producto === kid || bNorm(p.nombre) === k);
+    if (!trovati.length) { r.err = 'No encontré ese producto en la carta'; return r; }
+    if (trovati.length > 1) { r.err = 'Hay ' + trovati.length + ' productos con ese nombre: usa el código'; return r; }
+    const p = r.p = trovati[0], carta = Number(p.precio);
+    if (p.sin_precio || !(carta > 0)) { r.err = 'Ese producto no tiene precio'; return r; }
+    if (parti.length === 3) { const dic = bNum(parti[1]); if (dic !== carta) { r.err = 'La carta de hoy es ' + clp(carta) + ', no ' + parti[1]; return r; } }
+    const mp = val.match(/^(\d{1,2})\s*%$/);
+    if (mp) { const n = Number(mp[1]); if (n < 1 || n > 90) { r.err = 'El descuento va de 1 a 90 %'; return r; }
+      r.pct = n; r.socio = Math.round(carta * (100 - n) / 100 / 10) * 10; r.valor = { descuento_pct: n }; }   // la stessa regola della vista: alla decina
+    else { const n = bNum(val); if (!Number.isInteger(n) || n <= 0) { r.err = 'El precio socio es un número entero'; return r; }
+      if (n >= carta) { r.err = 'El precio socio tiene que ser menor que la carta (' + clp(carta) + ')'; return r; }
+      r.socio = n; r.valor = { precio_member: n }; }
+    if (visti[p.id_producto]) { r.err = 'Repetido: ya está en la línea ' + visti[p.id_producto]; r.valor = null; return r; }
+    visti[p.id_producto] = r.n;
+    /* v1.7.4 · banco 19:22 (deciso dal vertice): una riga che chiede il valore che il prodotto HA GIÀ (C.all: stessa forma, stesso numero) non
+       parte: «Ya está así». Così «Ver» + «Guardar» ripetuto su una lista già salvata non scrive righe nuove; un doppione nello storico viene
+       solo da un incidente di rete (al più uno per incidente). Cambiare forma (da % a prezzo, anche se il numero coincide) parte. */
+    const pmOra = Number(p.precio_member) > 0 ? Number(p.precio_member) : null, pctOra = Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : null;
+    if (p.pm_dubbio !== true && (r.pct ? pctOra === r.pct : (pctOra === null && pmOra === r.socio))) { r.stato = 'igual'; r.esito = 'Ya está así'; return r; }   // v1.7.5: mai su un valore in dubbio
+    /* v1.7.2 · 🔴 del banco 19:11: la chiave porta anche lo STATO DI PARTENZA del prodotto (il prezzo socio e la % di adesso, da C.all, che
+       cartaCarica rilegge dopo ogni giro). Il ritento di una riga fallita parte dallo stesso stato ⇒ la stessa chiave; X → Y → X nella stessa
+       pagina parte da Y ⇒ una chiave nuova, e il terzo carico si scrive (prima riusava quella del primo: PG «gia», il prezzo restava Y). */
+    const chiave = p.id_producto + '|' + JSON.stringify(r.valor) + '|da:' + (Number(p.precio_member) > 0 ? Number(p.precio_member) : '') + '/' + (Number(p.descuento_pct) > 0 ? Number(p.descuento_pct) : '');
+    r.chiave = chiave; r.uid = B.uid[chiave] || (B.uid[chiave] = uuid());   // una chiave per (riga, stato di partenza), la stessa in ogni ritento
+    return r;
+  });
+}
+function bloquePinta(){
+  if (!B.aperto) return '';
+  const R = B.righe || [], buone = R.filter((r) => !r.err), fatte = buone.filter((r) => r.stato === 'ok'), ko = buone.filter((r) => r.stato === 'err');
+  const da = buone.filter((r) => r.stato !== 'ok' && r.stato !== 'igual'), uguali = buone.filter((r) => r.stato === 'igual');   // v1.7.4
+  return '<div class="pbox" id="cBloque"><h2>★ Precio La Lista · cargar en bloque</h2>' +
+    '<div class="nota">Una línea por producto: <b class="mono">Lomo Saltado ; 15890</b> o <b class="mono">Lomo Saltado ; 15%</b>. También sirve la lista con «·» (<b class="mono">nombre · $carta · $socio</b>). El nombre como está en la carta, o el código.</div>' +
+    '<textarea id="cb_txt" rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace"' + (B.invio ? ' disabled' : '') + '>' + esc(B.testo) + '</textarea>' +
+    '<div class="row" style="margin-top:8px"><button class="pbt peq" data-ca="bl_ver"' + (B.invio ? ' disabled' : '') + '>Ver antes de guardar</button><button class="pbt peq" data-ca="bl_cierra"' + (B.invio ? ' disabled' : '') + '>Cerrar</button></div>' +
+    (B.righe ? '<table style="width:100%;margin-top:10px;border-collapse:collapse;font-size:13px"><tr style="text-align:left"><th>#</th><th>Producto</th><th style="text-align:right">Carta</th><th style="text-align:right">Socio</th><th style="text-align:right">Ahorro</th><th>Estado</th></tr>' +
+      R.map((r) => '<tr style="border-top:1px solid var(--border)' + (r.err ? ';color:#c0392b' : '') + '"><td>' + r.n + '</td><td>' + esc(r.p ? r.p.nombre : r.linea) + '</td>' +
+        '<td style="text-align:right">' + (r.p ? clp(r.p.precio) : '') + '</td><td style="text-align:right">' + (r.socio ? clp(r.socio) + (r.pct ? ' (' + r.pct + ' %)' : '') : '') + '</td>' +
+        '<td style="text-align:right">' + (r.socio && r.p ? '−' + Math.round((1 - r.socio / Number(r.p.precio)) * 1000) / 10 + ' %' : '') + '</td>' +
+        '<td>' + esc(r.err || (r.stato === 'ok' ? (r.esito || 'Guardado') : r.stato === 'igual' ? 'Ya está así' : r.stato === 'err' ? r.esito : r.stato === 'va' ? 'Guardando…' : 'Listo para guardar')) + '</td></tr>').join('') + '</table>' +
+      '<div class="nota">' + (buone.length - uguali.length) + ' listas · ' + (uguali.length ? uguali.length + ' ya están así (no se guardan) · ' : '') + (R.length - buone.length) + ' rechazadas (no se guardan) · ' + fatte.length + ' guardadas' + (ko.length ? ' · ' + ko.length + ' con error' : '') + '.</div>' +
+      (da.length ? '<div class="row" style="margin-top:8px"><button class="pbt pri" data-ca="bl_guarda"' + (B.invio ? ' disabled' : '') + '>' + (ko.length && ko.length === da.length ? 'Reintentar ' + ko.length : 'Guardar ' + da.length + ' precios La Lista') + '</button></div>' : '')
+    : '') + '</div>';
+}
+async function bloqueGuarda(){
+  if (B.invio || !B.righe) return;
+  B.invio = true;
+  for (const r of B.righe) {
+    if (r.err || r.stato === 'ok' || r.stato === 'igual') continue;   // v1.7.4: «Ya está así» non parte
+    r.stato = 'va'; cartaPinta();
+    const body = { pin: SES.pin, gesto: 'precio_member', id_producto: r.p.id_producto, gesto_id: r.uid, valor: r.valor };
+    let x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);
+    if (x.status === 0) x = await post('/cartaAdmin/' + encodeURIComponent(LOCAL), body, 8000);   // stesso corpo, stessa chiave
+    const j = x.j || {};
+    /* v1.7.3 · banco 19:17 (deciso dal vertice): la chiave di una riga SALVATA si butta. Anche se la rilettura della carta si perde dopo X e
+       dopo Y, la terza X non trova più la chiave della prima e ne conia una nuova. Il ritento di una riga FALLITA la tiene (non si cancella).
+       Costo accettato: al più una riga uguale in più nello storico (append-only). */
+    /* v1.7.4 · banco 19:22 (deciso dal vertice): salvata una riga, si buttano TUTTE le chiavi di quel prodotto, non solo la sua (chiude le
+       quattro cadute di rete: una chiave rimasta da un'altra riga dello stesso prodotto non torna a dire «gia»). Una riga fallita di un ALTRO
+       prodotto tiene la sua. Dopo v1.7.4 la chiave si chiude: il resto si dichiara. */
+    if (j.ok === true) { r.stato = 'ok'; r.esito = j.ya ? 'Ya estaba guardado' : 'Guardado';
+      const pref = r.p.id_producto + '|'; for (const k of Object.keys(B.uid)) if (k.indexOf(pref) === 0) delete B.uid[k];
+      /* v1.7.5 · 🔴 del banco giro 4 (19:34): la porta ha detto ok ⇒ il prodotto in C.all porta SUBITO il valore appena salvato (prezzo socio e %,
+         come li comporrebbe la vista). «Ya está así» e lo stato di partenza non dipendono più dalla rilettura: persa, C.all dice comunque il vero.
+         Una riga in errore NON tocca C.all (non si sa se PG ha scritto: lo dirà la rilettura). */
+      for (const q of (C.all || [])) if (q.id_producto === r.p.id_producto) { q.precio_member = r.socio; q.descuento_pct = r.pct || null; q.pm_dubbio = false; } }
+    else { r.stato = 'err'; r.esito = x.status === 0 ? 'La carta no respondió · reintenta' : (CARTA_ERR[j.error] || j.error || 'No se pudo guardar');
+      /* v1.7.5: dopo un errore non si sa se PG ha scritto ⇒ il prodotto in C.all è IN DUBBIO finché una rilettura buona non lo sostituisce
+         (cartaCarica rifà gli oggetti): «Ya está así» non si fida di un valore in dubbio. Il valore non si tocca. */
+      for (const q of (C.all || [])) if (q.id_producto === r.p.id_producto) q.pm_dubbio = true; }
+    if (j.error === 'pin_jl_invalido' || j.error === 'pin_jl_bloqueado' || j.error === 'ruta_apagada') break;   // inutile seguire: lo dice la riga
+  }
+  B.invio = false;
+  await cartaCarica();
+  const ok = B.righe.filter((r) => r.stato === 'ok').length, ko = B.righe.filter((r) => r.stato === 'err').length;
+  toast(ko ? 'err' : 'ok', ok + ' guardados' + (ko ? ' · ' + ko + ' con error' : ''));
+  cartaPinta();
+}
+document.getElementById('cartaApp').addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'cb_txt') { B.testo = ev.target.value; } });
 async function cartaSalva(){
   const p = C.list.find((x) => x.id_producto === C.sel); if (!p) return;
   const e = [], gesti = [];
@@ -535,6 +665,7 @@ async function cartaSalva(){
   if (sm && sm.checked !== (p.menu_visible === false)) gesti.push(['menu_visible', !sm.checked]);
   const vs = document.getElementById('cf_vs');   // v1.3.8 · AUT-1275
   if (vs && vs.checked !== (p.visible_sala === true)) gesti.push(['visible_sala', vs.checked]);
+  const lg = listaGesto(p); if (lg.err) e.push(lg.err); else gesti.push(...lg);   // v1.3.6 · il prezzo La Lista, ultimo (non porta base_ts)
   if (e.length) { C.err = e.join(' '); cartaPinta(); return; }
   if (!gesti.length) { C.err = 'No hay cambios que guardar.'; cartaPinta(); return; }
   C.err = '';
@@ -565,6 +696,10 @@ document.getElementById('cartaApp').addEventListener('click', async (ev) => {
   if (a === 'salva') { el.disabled = true; try { await cartaSalva(); } finally { el.disabled = false; } return; }
   if (a === 'cat') { C.cat = k; cartaPinta(); return; }
   if (a === 'veroff') { C.off = !C.off; cartaPinta(); if (C.off) { const o = document.getElementById('cOff'); if (o) o.scrollIntoView({ behavior:'smooth', block:'start' }); } return; }   // v1.1.2
+  if (a === 'bl_abre') { B.aperto = true; cartaPinta(); const d = document.getElementById('cBloque'); if (d) d.scrollIntoView({ behavior:'smooth', block:'start' }); return; }   // v1.7.1 · #120 · D-680
+  if (a === 'bl_cierra') { if (B.invio) return; B.aperto = false; B.righe = null; cartaPinta(); return; }
+  if (a === 'bl_ver') { const t = document.getElementById('cb_txt'); if (t) B.testo = t.value; B.righe = bloqueLeggi(B.testo); cartaPinta(); return; }
+  if (a === 'bl_guarda') { el.disabled = true; await bloqueGuarda(); return; }
   if (a === 'nuevo') { creaApri(); cartaPinta(); const d = document.getElementById('cNew'); if (d) d.scrollIntoView({ behavior:'smooth', block:'start' }); return; }   // v1.1.0
   if (a === 'nuevoNo') { C.nuevo = null; cartaPinta(); return; }
   if (a === 'nuevoSi') { await creaInvia(); return; }
