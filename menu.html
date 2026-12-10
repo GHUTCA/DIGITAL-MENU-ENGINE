@@ -690,7 +690,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.113</div>
+<div class="ver" id="ver">menu v0.10.114</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1704,7 +1704,8 @@ function palcoGira() {
     PALCO_T = setTimeout(palcoAvanti, 90000);   // paracadute: un video che non finisce mai non blocca il palco
     return;
   }
-  PALCO_T = setTimeout(palcoAvanti, S.finVid ? 5000 : (s.ss ? s.ss.length * 2500 + 1500 : 5000));   // v0.10.45 (Alberto 18-nov: «quando si ferma la card, 5 secondi statica poi la prossima»)
+  // v0.10.114 (Alberto 10-dic: «Sì, 12 secondi»): la slide con sola foto (poster) resta 12 s, in 5 non si legge; chiusura video e storia invariate
+  PALCO_T = setTimeout(palcoAvanti, S.finVid ? 5000 : (s.ss ? s.ss.length * 2500 + 1500 : 12000));   // v0.10.45 (Alberto 18-nov: «quando si ferma la card, 5 secondi statica poi la prossima»)
 }
 /* ═══ v0.7 · «OTRA VEZ» (mockup 23-ott, Alberto: «se ho chiesto un mojito frambuesa e ne voglio un altro devo rifare tutto il giro»):
    in cima alla griglia, le ultime cose già INVIATE da questo telefono, uguali (con la loro scelta), a un tocco. Al massimo 4: una scorciatoia,
