@@ -389,6 +389,10 @@ button{font-family:inherit}
 .pal-fin::before{background:none}   /* v0.10.54 (Alberto 18-nov: «la qualità piena deve rimanere anche alla chiusura»): nessun velo sulla foto */
 .pal-fin .pal-t,.pal-fin .pal-s,.pal-fin .pal-tag{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.65)}
 .pal-fin .pal-x{background:rgba(0,0,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+/* v0.10.115 · #120 (Alberto 10-dic 20:12: «si meglio i poster senza scritte, il poster ha gia tutto»): la slide-POSTER (segno esplicito:
+   vetrina/<LOCAL>/posters.json, vedi postersCarica) si vede intera su ogni telefono, senza didascalia né velo, col fondo scuro ai lati. */
+.pal-poster{background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#0a0806}
+.pal-poster::before{content:none}
 .pal-ss-w{background:#000}
 .pal-ss{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;opacity:0;animation:ssin 2.5s ease-out forwards}
 @keyframes ssin{0%{opacity:0;transform:scale(1.08)}20%{opacity:1}100%{opacity:1;transform:scale(1)}}
@@ -690,7 +694,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.114</div>
+<div class="ver" id="ver">menu v0.10.115</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1657,6 +1661,8 @@ function slideHTML() {
   if (s.vid && S.finVid) return '<div class="pal pal-fin" style="background-image:url(\'' + esc(s.poster) + '\')"><div class="pal-tx"><div class="pal-tag">' + esc(s.tag || '') + '</div>' +
     '<div class="pal-t">' + esc(s.fin_tit || s.tit || '') + '</div><div class="pal-s">' + esc(s.fin_sub || '') + '</div><div class="pal-cta-row">' +
     (s.fin_fam ? '<button class="pal-cta" data-a="palcoFam" data-k="' + esc(s.fin_fam) + '">' + esc(s.fin_cta || 'Ver') + ' ›</button>' : '') + '<button class="pal-x" data-a="palcoRe">▶ Ver de nuevo</button></div></div>' + puntiPalco() + '</div>';   // v0.10.53: senza famiglia niente «Ver ›»
+  if (esPoster(s)) return '<div class="pal pal-poster" style="background-image:url(\'' + esc(s.img) + '\')"' + (s.t === 'plato' || s.t === 'show' ? ' data-a="palcoTap"' : '') + '>' +
+    (s.dj ? '<div class="pal-tx">' + palDjRow() + '</div>' : '') + puntiPalco() + '</div>';   // v0.10.115 · #120: il poster ha già tutto (per il DJ restano i suoi due bottoni)
   if (!s.vid && s.img !== undefined) return '<div class="pal" style="background-color:#2a1d14' + (s.img ? ';background-image:url(\'' + esc(s.img) + '\')' : '') + '"' + (s.t === 'plato' || s.t === 'show' ? ' data-a="palcoTap"' : '') + '>' +
     '<div class="pal-tx"><div class="pal-tag">' + esc(s.tag || '') + '</div><div class="pal-t">' + esc(s.tit || '') + '</div><div class="pal-s">' + esc(s.sub || '') + '</div>' + (s.dj ? palDjRow() : '') + '</div>' + puntiPalco() + '</div>';   // SALA DEMO: evento con foto
   if (s.ss) {
@@ -3510,6 +3516,7 @@ function slidesStrum() {
     if (cta.tipo === 'producto' && cta.destino) { o.t = 'plato'; o.id = cta.destino; }
     else if (cta.tipo === 'familia' && cta.destino) { o.t = 'show'; o.fin_fam = cta.destino; o.fin_tit = o.tit; o.fin_sub = o.sub; o.fin_cta = 'Ver ' + cta.destino; }
     else o.t = 'evento';
+    o.djAdm = !!(g.textos && g.textos.dj && g.textos.dj.nombre);   // v0.10.115 · #120: il segno «DJ» per posters.json, anche nella vetrina
     o.dj = !IG && !!(g.textos && g.textos.dj && g.textos.dj.nombre);   // v0.10.77: nella vetrina niente pillole del DJ   // v0.10.48: la card del DJ porta le sue pillole
     return o;
   });
@@ -3524,6 +3531,25 @@ function destacadosStrum() {
    ⏳ TAMPONE dichiarato: lo uccide la config del locale in Postgres (menu_config_local di 🚚 MIGRA). Senza vetrina: si entra in carta, come prima. */
 async function vetrinaLocale() {
   try { const r = await fetch('vetrina/vetrina.json', { cache: 'no-cache' }); if (!r.ok) return null; const v = (await r.json())[LOCAL]; return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+}
+/* v0.10.115 · #120 · LE SLIDE-POSTER: segno ESPLICITO, mai «slide con sola foto» (domani la foto di un piatto senza video vuole la sua didascalia).
+   I dati del palco (eventi e scene dell'admin) non hanno un campo che dica «poster» ⇒ un elenco spedito col menù, per locale:
+   `vetrina/<LOCAL>/posters.json` = {"posters":["PARA_ELLAS_V1.webp", …], "dj": true}. Si confronta il NOME del file dell'immagine;
+   "dj": true fa poster la slide-foto dell'evento col DJ (textos.dj dell'admin). Vale solo per le slide con foto e SENZA video.
+   Letto senza aspettare la rete: la prima schermata non lo attende; quando arriva, ridisegna solo la slide che ha davanti, senza toccare i tempi.
+   ↩ IL RITORNO: file assente, illeggibile o senza elenco ⇒ nessuna slide è poster, il palco è quello della v0.10.114.
+   Togliere il file (o svuotare l'elenco) spegne il cambio senza deploy di codice. */
+let POSTERS = null;
+const nomeFile = (u) => String(u || '').split(/[?#]/)[0].split('/').pop();
+const esPoster = (s) => !!(POSTERS && s && !s.vid && s.img && ((s.djAdm && POSTERS.dj) || POSTERS.f.indexOf(nomeFile(s.img)) >= 0));
+async function postersCarica() {
+  try {
+    const r = await fetch('vetrina/' + encodeURIComponent(LOCAL) + '/posters.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !Array.isArray(j.posters)) return;
+    POSTERS = { f: j.posters.map(nomeFile).filter(Boolean), dj: j.dj === true };
+    const d = document.querySelector('#z3 .pal-split > .det'), s = SLIDES.length ? SLIDES[S.slide % SLIDES.length] : null;
+    if (d && inPalco() && esPoster(s)) d.innerHTML = slideHTML();   // il timer della slide resta quello che è
+  } catch (e) { POSTERS = null; }
 }
 /* ═══ v0.9 · IL GIORNO E LA NOTTE, da soli (Alberto 30-ott: «deve cambiare automaticamente come oggi») ═══
    Come menu_digital (getFasciaMenu, r.14464-14483): giorno 06:00→20:00 all'ora del locale, notte il resto. Le due ore sono della
@@ -3663,6 +3689,7 @@ async function memberCarica() {
 (async function avvio() {
   S.lang = langIniziale(); document.documentElement.lang = S.lang;   // v0.8: la lingua del telefono, o quella scelta col 🌐 l'ultima volta
   if (!LOCAL) { document.getElementById('z3').innerHTML = '<div class="msg"><b>Escanea el QR de tu mesa</b>Así sabemos dónde estás y qué carta mostrarte.</div>'; return; }
+  postersCarica();   // v0.10.115 · #120: non si aspetta
   try {
     const [rc, rk, ff, vv] = await Promise.all([   // v0.10.0: barModo() corre accanto, prima del primo disegno
       leggi(BORDO + '/estado/' + LOCAL + '?seccion=menu_config&t=' + TOKEN_LETTURA),

@@ -1,0 +1,5 @@
+{
+ "_nota": "v0.10.115 · #120 (Alberto 10-dic 20:12: «si meglio i poster senza scritte, il poster ha gia tutto»). Le slide del palco con QUESTE immagini (nome del file, senza video) si vedono intere, senza didascalia né velo. dj:true = anche la slide-foto dell'evento col DJ (restano i suoi bottoni). Togliere questo file, o svuotare l'elenco, rimette il palco della v0.10.114 senza deploy di codice.",
+ "posters": ["PARA_ELLAS_V1.webp", "WARM_UP_2X1_V4.webp"],
+ "dj": true
+}
