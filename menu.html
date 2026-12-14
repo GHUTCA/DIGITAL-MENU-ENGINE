@@ -694,7 +694,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.115</div>
+<div class="ver" id="ver">menu v0.10.116</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1179,10 +1179,14 @@ function modsJSON(s) {
 /* v0.10.112 · 📖 (Alberto 04-dic 14:40: «quando si mette un 86 per i piatti normali, se anche lui è dentro al menú dovrebbe entrare in 86
    anche lì»). Nel menú-contenitore un'opzione col `ref` di un prodotto in 86 (lo stesso esaurito() della carta) non si offre più. I gruppi
    restano tutti, nello stesso ordine (le risposte nella chiave sono per indice): un gruppo vuoto rende il contenitore esaurito (mddSenzaScelta).
-   Un gruppo che scende a una sola opzione col ref diventa «Incluido» (fisso). Fuori dai contenitori niente cambia. */
+   Un gruppo che scende a una sola opzione col ref diventa «Incluido» (fisso). Fuori dai contenitori niente cambia.
+   v0.10.116 · #120 · EMERGENZA lun 14-dic (Alberto: «nel menu del dia nel QR i prodotti che sono in 86 o non disponibili non si possono togliere»;
+   perimetro del vertice 13:1x): esce anche l'opzione col `ref` di un prodotto SPENTO (Activo FALSE), con le stesse regole dell'86 (gruppo vuoto ⇒
+   mddSenzaScelta). Restano come prima: il nascosto attivo («Solo en menú», Menu_Visible FALSE), il piatto fuori dal SUO orario (Hora_* dice quando
+   si vende da solo, non dentro il menú), l'opzione senza ref o col ref che non esiste. Ritorno: v0.10.115. */
 const mddSenzaScelta = (p) => !!(p && p.c === 'menu_contenitore' && p.mods && domande(p).some((g) => !g.ops.length));
 function domande(p) {
-  if (p.mods && p.c === 'menu_contenitore') return p.mods.map((g) => ({ ...g, ops: g.ops.filter((o) => { const x = o.ref ? refProd(o.ref) : null; return !(x && x.c !== 'menu_contenitore' && esaurito(x)); }) }));
+  if (p.mods && p.c === 'menu_contenitore') return p.mods.map((g) => ({ ...g, ops: g.ops.filter((o) => { const x = o.ref ? refProd(o.ref) : null; return !(x && x.c !== 'menu_contenitore' && (esaurito(x) || !x.activo)); }) }));
   if (p.mods) return p.mods;
   if (!SCELTE_ON) return [];
   const out = [], TO = String((S.cfg && S.cfg.termino_opciones) || '').split(',').map((s) => s.trim()).filter(Boolean);
