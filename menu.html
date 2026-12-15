@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.118 · 15-dic · #120 D-723 ③ (?t= della tessera Wallet riconosce il socio, poi esce dalla barra) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -694,7 +694,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.117</div>
+<div class="ver" id="ver">menu v0.10.118</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -3635,9 +3635,31 @@ function opinionApri(dove, uuid) {
    ✅ v0.10.67 · 🎟 D-567: GAS_MEMBER È TOLTO. Il member si legge SOLO dal bordo (GET /member/<LOCAL> su PG `miembros`): il 15-dic i fogli
    Google si cancellano (🎛 V35 «MAR 15 DICEMBRE SI CANCELLANO TUTTI I FOGLI») e un ripiego verso Google sarebbe un fetch nel vuoto.
    ⚠️ Si spedisce SOLO con MEMBER_PG_ON accesa e il seme di MIEMBROS già in PG: senza, il socio resta solo l'ottimista del telefono. */
-const MEMBER_ID = (() => { const okId = (x) => /^[A-Za-z0-9_-]{2,30}$/.test(x || '');
+const MEMBER_OK_ID = (x) => /^[A-Za-z0-9_-]{2,30}$/.test(x || '');   // v0.10.118: la stessa validazione, condivisa con ?t=
+let MEMBER_ID = (() => { const okId = MEMBER_OK_ID;   // v0.10.118: let, perché ?t= lo può riempire dopo
   const q = qs.get('member'); const k = 'menu_member_' + (LOCAL || 'X');
   try { if (okId(q)) { localStorage.setItem(k, q); return q; } const m = localStorage.getItem(k); return okId(m) ? m : ''; } catch (e) { return okId(q) ? q : ''; } })();
+/* ═══ v0.10.118 · #120 · D-723 ③ · LA TESSERA WALLET APRE LA CARTA DA SOCIO ═══
+   ?t=L2.<b64url> (forma `^L2\.[A-Za-z0-9_-]{20,200}$`) → GET /member/<LOCAL>?t= sul bordo, stessa risposta di ?id= ({ok,id,nombre,familia,nivel}).
+   Se ok: l'id si salva come fa ?member= (stessa chiave, stessa validazione), il saluto arriva quando arriva, e t esce dalla barra (replaceState),
+   così non resta nel link e non si condivide. Leva del bordo spenta (404), errore, rete giù o forma sbagliata: niente, la pagina è quella di prima.
+   La carta non aspetta: la chiamata parte in avvio e nessuno la attende. Ritorno: v0.10.117. */
+const MEMBER_T = /^L2\.[A-Za-z0-9_-]{20,200}$/.test(qs.get('t') || '') ? qs.get('t') : '';
+async function memberDaTessera() {
+  if (!MEMBER_T || !LOCAL) return;
+  const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 3500);
+  let j = null;
+  try {
+    const r = await fetch(BORDO + '/member/' + encodeURIComponent(LOCAL) + '?t=' + encodeURIComponent(MEMBER_T), { cache: 'no-store', signal: ctrl.signal, headers: { 'X-Borde-Token': TOKEN_LETTURA } });
+    if (r.ok) j = await r.json().catch(() => null);
+  } catch (e) { return; } finally { clearTimeout(tid); }
+  if (!j || j.ok !== true || !MEMBER_OK_ID(String(j.id || '')) || MEMBER_FUORI) return;
+  const id = String(j.id);
+  try { localStorage.setItem('menu_member_' + (LOCAL || 'X'), id); localStorage.setItem('pinsita_member_' + id, JSON.stringify(j)); } catch (e) { /* solo memoria */ }
+  MEMBER_ID = id;
+  try { const u = new URL(location.href); if (u.searchParams.has('t')) { u.searchParams.delete('t'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch (e) { /* niente */ }
+  memberPinta(j);   // ridisegna se la carta c'è già: il saluto entra e «Únete» esce (guarda MEMBER_ID); se non c'è, la prende il primo disegno
+}
 function memberRivela() {
   if (!S.member || !PROD_SM.length || !S.prod) return false;
   const yo = [S.member.id, S.member.familia].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
@@ -3685,6 +3707,7 @@ async function memberCarica() {
     const d = await memberDalBordo();
     if (d === null) return;
     if (MEMBER_FUORI) return;   // v0.10.13 · N1 di 💵 EL GIRO: dopo «Salir» la risposta in volo non riscrive il member nel telefono
+    if (ck !== 'pinsita_member_' + MEMBER_ID) return;   // v0.10.118: nel frattempo la tessera (?t=) ha portato un altro socio, vale lei
     if (d && d.ok) { try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) { /* solo memoria */ } memberPinta(d); }
     else if (d && d.ok === false && ottimista) { try { localStorage.removeItem(ck); } catch (e) { /* niente */ } S.member = null; if (S.prod) pinta(); }
   } catch (e) { /* bordo lento o giù: resta l'ottimista, la carta non aspetta */ }
@@ -3693,6 +3716,7 @@ async function memberCarica() {
   S.lang = langIniziale(); document.documentElement.lang = S.lang;   // v0.8: la lingua del telefono, o quella scelta col 🌐 l'ultima volta
   if (!LOCAL) { document.getElementById('z3').innerHTML = '<div class="msg"><b>Escanea el QR de tu mesa</b>Así sabemos dónde estás y qué carta mostrarte.</div>'; return; }
   postersCarica();   // v0.10.115 · #120: non si aspetta
+  memberDaTessera();   // v0.10.118 · #120 D-723 ③: non si aspetta (senza ?t= L2 non fa niente)
   try {
     const [rc, rk, ff, vv] = await Promise.all([   // v0.10.0: barModo() corre accanto, prima del primo disegno
       leggi(BORDO + '/estado/' + LOCAL + '?seccion=menu_config&t=' + TOKEN_LETTURA),
