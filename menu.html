@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -694,7 +694,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.119</div>
+<div class="ver" id="ver">menu v0.10.120</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -3661,8 +3661,12 @@ async function memberDaTessera() {
   const id = String(j.id);
   try { localStorage.setItem('menu_member_' + (LOCAL || 'X'), id); localStorage.setItem('pinsita_member_' + id, JSON.stringify(j)); } catch (e) { /* solo memoria */ }
   MEMBER_ID = id;
-  memberPinta(j);   // ridisegna se la carta c'è già: il saluto entra e «Únete» esce (guarda MEMBER_ID); se non c'è, la prende il primo disegno
+  /* v0.10.120 · banco O-B1: S.prod=[] vale come vero, e un pinta() prima della carta va in TypeError. A carta pronta si ridisegna (il saluto entra,
+     «Únete» esce); prima, il socio resta in S.member e lo prende il caricamento normale (memberRivela + memberCarica con MEMBER_ID, poi il primo pinta). */
+  if (CARTA_PRONTA) memberPinta(j);
+  else { S.member = j; memberRivela(); }
 }
+let CARTA_PRONTA = false;   // v0.10.120: diventa vera in avvio quando famiglia e categoria sono scelte, prima del primo pinta()
 function memberRivela() {
   if (!S.member || !PROD_SM.length || !S.prod) return false;
   const yo = [S.member.id, S.member.familia].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
@@ -3744,7 +3748,7 @@ async function memberCarica() {
     if (String(S.cfg.tema || '').toLowerCase() === 'claro') document.documentElement.classList.add('claro');   // PINSA: il tema del local
     const g = gruppi()[0];
     if (!g) throw new Error('carta vacía');
-    S.fam = g.k; S.cat = g.cats[0];
+    S.fam = g.k; S.cat = g.cats[0]; CARTA_PRONTA = true;   // v0.10.120: da qui memberDaTessera può ridisegnare
     // v0.7: il fondo del locale, l'inizio dallo show, «Otra vez» di questa mesa
     vestiPelle();   // v0.9: il fondo e la pelle secondo l'ora (prima: un fondo solo)
     await strumCarica();   // SALA DEMO: gli strumenti
