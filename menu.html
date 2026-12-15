@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.118 · 15-dic · #120 D-723 ③ (?t= della tessera Wallet riconosce il socio, poi esce dalla barra) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -694,7 +694,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.118</div>
+<div class="ver" id="ver">menu v0.10.119</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -3641,12 +3641,16 @@ let MEMBER_ID = (() => { const okId = MEMBER_OK_ID;   // v0.10.118: let, perché
   try { if (okId(q)) { localStorage.setItem(k, q); return q; } const m = localStorage.getItem(k); return okId(m) ? m : ''; } catch (e) { return okId(q) ? q : ''; } })();
 /* ═══ v0.10.118 · #120 · D-723 ③ · LA TESSERA WALLET APRE LA CARTA DA SOCIO ═══
    ?t=L2.<b64url> (forma `^L2\.[A-Za-z0-9_-]{20,200}$`) → GET /member/<LOCAL>?t= sul bordo, stessa risposta di ?id= ({ok,id,nombre,familia,nivel}).
-   Se ok: l'id si salva come fa ?member= (stessa chiave, stessa validazione), il saluto arriva quando arriva, e t esce dalla barra (replaceState),
-   così non resta nel link e non si condivide. Leva del bordo spenta (404), errore, rete giù o forma sbagliata: niente, la pagina è quella di prima.
+   t esce dalla barra (replaceState) appena letto, prima della chiamata e qualunque sia l'esito, così non resta nel link e non si condivide (v0.10.119).
+   Se ok: l'id si salva come fa ?member= (stessa chiave, stessa validazione) e il saluto arriva quando arriva.
+   Leva del bordo spenta (404), errore, rete giù: niente altro, la carta è quella di prima. Un t di forma sbagliata non si tocca.
    La carta non aspetta: la chiamata parte in avvio e nessuno la attende. Ritorno: v0.10.117. */
 const MEMBER_T = /^L2\.[A-Za-z0-9_-]{20,200}$/.test(qs.get('t') || '') ? qs.get('t') : '';
 async function memberDaTessera() {
-  if (!MEMBER_T || !LOCAL) return;
+  if (!MEMBER_T) return;
+  /* v0.10.119 · decisione del vertice 15-dic: t esce dalla barra SEMPRE, appena letto (anche con 404, errore o rete giù), così non resta in nessun link */
+  try { const u = new URL(location.href); if (u.searchParams.has('t')) { u.searchParams.delete('t'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch (e) { /* niente */ }
+  if (!LOCAL) return;
   const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 3500);
   let j = null;
   try {
@@ -3657,7 +3661,6 @@ async function memberDaTessera() {
   const id = String(j.id);
   try { localStorage.setItem('menu_member_' + (LOCAL || 'X'), id); localStorage.setItem('pinsita_member_' + id, JSON.stringify(j)); } catch (e) { /* solo memoria */ }
   MEMBER_ID = id;
-  try { const u = new URL(location.href); if (u.searchParams.has('t')) { u.searchParams.delete('t'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch (e) { /* niente */ }
   memberPinta(j);   // ridisegna se la carta c'è già: il saluto entra e «Únete» esce (guarda MEMBER_ID); se non c'è, la prende il primo disegno
 }
 function memberRivela() {
