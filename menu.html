@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.121 · 20-dic · #127 la scheda da telefono (una pagina che scorre, PEDIR unico, vicini sotto; leva SCHEDA_TEL sulle mesas 998,999) · v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -190,6 +190,33 @@ button{font-family:inherit}
 .punti{flex:0 0 auto;display:flex;justify-content:center;gap:5px;padding:0 0 6px;background:var(--velo)}
 .punti i{width:6px;height:6px;border-radius:3px;background:var(--linea2);transition:width .15s}
 .punti i.on{width:16px;background:var(--oro)}
+/* ═══ v0.10.121 · #127 LA SCHEDA DA TELEFONO (leva SCHEDA_TEL): una pagina che scorre intera, i vicini SOTTO ═══
+   Lo scroll è della zona (.z3), non della scheda: niente scorre più sotto la striscia (difetto 1). La foto ha la sua altezza, non
+   quella che avanza (difetto 3): 4:3 intero, o il pavimento del 12-nov con le domande, che così entrano nel primo schermo (difetto 2).
+   Il tetto è in px della colonna (.app max 560): sui telefoni conta il vw, su un PC i px. */
+.z3.aperta.tel{overflow-y:auto}
+.stel{display:flex;flex-direction:column;min-height:100%}
+.stel .det{flex:0 0 auto;min-height:0;overflow:visible;display:flex;flex-direction:column}
+.stel .det .fo{flex:0 0 auto;height:min(75vw,420px);max-height:none;min-height:0}
+.stel.conq .det .fo{height:min(42vw,235px);min-height:0}
+.stel.cont .det .fo{height:min(30vw,150px)}
+.stel .det .ds{display:block;-webkit-line-clamp:unset;overflow:visible}
+/* 🎨 ① (MARKETING 20-dic): sticky sul blocco della SCHEDA, non della zona: finita la scheda il PEDIR se ne va con lei e non copre i vicini */
+.stel .ptel{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:8px 13px calc(8px + env(safe-area-inset-bottom,0px));background:var(--velo);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--linea)}
+.stel .ptel .bdb{width:100%;margin:0;min-height:52px;border-radius:12px;font-size:16px}
+.stel .ptel .bdb.off{font-size:14px;cursor:pointer}
+@keyframes lampoQ{0%{box-shadow:0 0 0 0 rgba(255,197,61,.85)}100%{box-shadow:0 0 0 10px rgba(255,197,61,0)}}
+.prep.lampo{animation:lampoQ .6s ease-out 1;border-color:var(--oro)}
+.stel .vic{flex:0 0 auto;padding:12px 0 14px;border-top:1px solid var(--linea2)}
+.stel .vic-t{padding:0 13px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.stel .vic-t b{color:var(--oro);font-weight:800}
+.stel .vic-l{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:13px;padding:0 13px 2px;scrollbar-width:none}
+.stel .vic-l::-webkit-scrollbar{height:0}
+.stel .vic-l .cd{flex:0 0 38%;min-width:0;min-height:108px;scroll-snap-align:start;padding:7px;gap:3px}
+.stel .vic-l .cd .nm{-webkit-line-clamp:2;font-size:14px;line-height:1.2;min-height:0;flex:0 0 auto}
+.stel .vic-l .cd .pz{margin-top:auto;font-size:14px;display:flex;flex-direction:column-reverse}
+.stel .vic-l .cd .addb,.stel .vic-l .cd .qn{min-height:30px;font-size:12.5px;margin-top:2px}
+.stel .vic-l .cd .opc{font-size:9.5px;line-height:1.15;padding:3px;margin-top:2px}
 .pedir{padding:4px 14px 14px}
 .envG{width:100%;background:var(--ok);color:var(--ok-txt);border:0;border-radius:13px;padding:13px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .envG b{font-size:15px;font-weight:800}
@@ -694,7 +721,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.120</div>
+<div class="ver" id="ver">menu v0.10.121</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -706,6 +733,13 @@ const BORDO = SUL_PC && /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/.test(qs.ge
 const TOKEN_LETTURA = '7QvreCN5fzM40GW2Me8vfvNwIwcA9RDnTceXMwgZ';
 const LOCAL = /^[A-Za-z]{2,6}$/.test(qs.get('l') || '') ? qs.get('l').toUpperCase() : '';
 const MESA = /^[0-9A-Za-z-]{1,6}$/.test(qs.get('mesa') || '') ? qs.get('mesa') : '';
+/* v0.10.121 · #127 LA SCHEDA DA TELEFONO (Alberto 19-dic dal suo telefono: «non è da noi»). La scheda aperta non divide più lo schermo con la
+   striscia dei vicini: è una pagina che scorre intera (foto con la sua altezza, descrizione intera, domande, UN PEDIR sotto il pollice) e i
+   vicini stanno SOTTO di lei. L'interruttore: SCHEDA_TEL_MESAS = le mesas dove è accesa ('*' = tutte, '' = spenta ovunque).
+   `?scheda=vieja` / `?scheda=nueva` la forzano su questo telefono per il confronto. Ritorno: questa riga a '' (un commit, ~60 s). */
+const SCHEDA_TEL_MESAS = '998,999';
+const SCHEDA_TEL = (() => { const f = qs.get('scheda'); if (f === 'vieja') return false; if (f === 'nueva') return true;
+  const v = SCHEDA_TEL_MESAS.trim(); if (!v) return false; if (v === '*') return true; return !!MESA && v.split(',').map((x) => x.trim()).indexOf(String(MESA)) >= 0; })();
 /* v0.10.56 · PAGO EXPRESS DAL QR DEL GARZÓN (contratto 4_CANTIERE_CONSOLA/CONTRATTO_B4_PAGO_EXPRESS_18NOV2026.md §⑤ · 🎛 V34 «Il rosso A4.t regge»).
    Il QR della sala porta `?pagar=1#cid=<conto_id>&cl=<conto_llave>`. 🔴 Condizione ② di 💵 EL GIRO: la llave della SALA vive SOLO in memoria
    (questa costante): non entra mai in `pinsita_cuenta_<L>` (la llave del telefono, l'unica che il cammino del pedido accetta) né in nessuno storage.
@@ -976,6 +1010,17 @@ const NDESC = 'Los descuentos bancarios y de convenios (Falabella u otros) no se
   ['de', { [NDESC]: 'Bank- und Partnerrabatte (Falabella u. a.) gelten nicht zusätzlich zu Aktionen, Tagesmenü oder 2x1.' }],
   ['fr', { [NDESC]: 'Les réductions bancaires et partenaires (Falabella ou autres) ne se cumulent pas avec les promotions, le menu du jour ni le 2x1.' }],
   ['ja', { [NDESC]: '銀行・提携割引（Falabellaなど）は、プロモーション、日替わりメニュー、2x1とは併用できません。' }]
+].forEach(([l, d]) => { TR[l] = Object.assign(TR[l] || {}, d); });
+/* v0.10.121 · #127 · le due parole nuove della scheda da telefono (🎨 MARKETING 20-dic, correzioni ② e ④) */
+[
+  ['en', { 'Falta elegir': 'Still to choose', 'Sigue mirando': 'Keep browsing' }],
+  ['pt', { 'Falta elegir': 'Falta escolher', 'Sigue mirando': 'Continue olhando' }],
+  ['it', { 'Falta elegir': 'Manca da scegliere', 'Sigue mirando': 'Continua a guardare' }],
+  ['zh', { 'Falta elegir': '还需选择', 'Sigue mirando': '继续浏览' }],
+  ['ko', { 'Falta elegir': '아직 선택하지 않음', 'Sigue mirando': '계속 둘러보기' }],
+  ['de', { 'Falta elegir': 'Noch zu wählen', 'Sigue mirando': 'Weiter stöbern' }],
+  ['fr', { 'Falta elegir': 'Reste à choisir', 'Sigue mirando': 'Continue à regarder' }],
+  ['ja', { 'Falta elegir': '未選択', 'Sigue mirando': 'ほかも見る' }]
 ].forEach(([l, d]) => { TR[l] = Object.assign(TR[l] || {}, d); });
 const ndescHTML = () => '<div class="ndesc">' + esc(T(NDESC)) + '</div>';
 const S = { cfg: null, prod: [], tick: null, fam: null, cat: null, abierta: null, cart: {}, pedido: false,
@@ -1421,6 +1466,20 @@ function pedGrande(p) {
   if (!q) return '<button class="bdb" hidden data-a="mas" data-k="' + k + '">＋ ' + T('PEDIR') + pedir2x1(p) + ' · ' + clp(prezzoRiga(r)) + '</button>';
   return '<div class="bdb st" hidden><i data-a="meno" data-k="' + esc(ks) + '">−</i><u>' + q + ' ' + T('en tu pedido') + '</u><i data-a="mas" data-k="' + k + '">＋</i></div>';
 }
+/* v0.10.121 · #127: nella scheda da telefono il PEDIR è UNO, nella scheda, sempre visibile (sticky in fondo alla zona). Stesso gesto e
+   stessa chiave di pedGrande e della card VER (`mas`/`meno`, chiaveSel): cambia il posto, non il pedido. La card VER nella striscia non c'è più. */
+function pedTel(p) {
+  if (!pide() || !ordinabile(p)) return '';
+  const dq = domande(p);
+  if (dq.length && !sceltaCompleta(p)) {   // 🎨 ②: dice QUALE domanda manca; toccarlo la porta in vista (non aggiunge niente)
+    const q1 = dq.find((q) => !fisso(p, q) && !risposta(p, q)), q2 = !q1 && distinta2(p) ? dq.find((q) => !sel2Di(p)[q.k]) : null;
+    const tit = q1 ? T(q1.tit) : q2 ? '🎁 2º · ' + T(q2.tit) : '';
+    return '<div class="ptel"><button class="bdb off" data-a="faltaQ" data-k="' + esc(p.id) + '">' + esc(T('Falta elegir') + (tit ? ': ' + tit : '')) + ' ↑</button></div>';
+  }
+  const ks = chiaveSel(p), q = S.cart[ks] || 0, r = rigaSel(p), k = esc(p.id);
+  if (!q) return '<div class="ptel"><button class="bdb" data-a="mas" data-k="' + k + '">＋ ' + T('PEDIR') + pedir2x1(p) + ' · ' + clp(prezzoRiga(r)) + '</button></div>';
+  return '<div class="ptel"><div class="bdb st"><i data-a="meno" data-k="' + esc(ks) + '">−</i><u>' + q + ' ' + T('en tu pedido') + '</u><i data-a="mas" data-k="' + k + '">＋</i></div></div>';
+}
 // le domande nella scheda grande: chip, una risposta per domanda; il sovrapprezzo SUL chip
 /* v0.10.74 · AUT-1225 · LE CARD DEL MENÚ (mockup v2 approvato da Alberto il 18-nov). Alberto 26-nov sul QR della 997: «quell'includes non si vede
    troppo bene… l'avevamo cambiata per una con i piatti con le foto». Solo i menú-contenitore, solo a leva `mdd_card_on` (/salud, elenco di locali).
@@ -1515,6 +1574,14 @@ function z3() {
     // senza foto non un rettangolo grigio (si leggerebbe come un guasto): una targa col nome
     const fo = p.img ? '<div class="fo" style="--f:url(\'' + esc(p.img) + '\')' + (p.fy != null ? ';--fy:' + p.fy + '%' : '') + '">' : '<div class="fo tg">' + esc(p.n);
     const conQ = domande(p).length > 0;   // v0.10.16 (Alberto 12-nov): con le domande la foto non si schiaccia, cede la striscia
+    if (SCHEDA_TEL) {   // v0.10.121 · #127: stessa testa e stesse domande, ma una pagina sola; il PEDIR sta nella scheda, i vicini sotto
+      const vic = daMostrare().filter((x) => x.id !== p.id);
+      return '<div class="stel' + (conQ ? ' conq' : '') + (p.c === 'menu_contenitore' ? ' cont' : '') + '"><div class="det">' + fo + '<button class="x" data-a="cierra">✕</button></div>' +
+        '<div class="bd">' + (p.img ? '<h2>' + esc(p.n) + '</h2>' : '') + '<div class="ds">' + esc(descP(p)) + '</div><div class="pz">' + pzHTML(p, true) + '</div>' + g2x1HTML(p) + (inPromo(p) ? ndescHTML() : '') +
+        (envioOn() && esTrago(p) && ordinabile(p) && !domande(p).length ? '<button class="dono-in" data-a="donoApri" data-k="' + esc(p.id) + '">🎁 Invítale este trago a otra mesa</button>' : '') + '</div>' +
+        domandeHTML(p) + pedTel(p) + '</div>' +
+        (vic.length ? '<div class="vic"><div class="vic-t">' + esc(T('Sigue mirando')) + (cercando() ? ' · <b>«' + esc(S.busca.trim()) + '»</b>' : S.cat ? ' · <b>' + esc(nomeCat(S.cat)) + '</b>' : '') + '</div><div class="vic-l">' + vic.map((x) => card(x, false)).join('') + '</div></div>' : '') + '</div>';
+    }
     return '<div class="split' + (conQ ? ' conq' : '') + (p.c === 'menu_contenitore' ? ' cont' : '') + '"><div class="det">' + fo + '<button class="x" data-a="cierra">✕</button></div>' +
       '<div class="bd">' + (p.img ? '<h2>' + esc(p.n) + '</h2>' : '') + '<div class="ds">' + esc(descP(p)) + '</div><div class="pz">' + pzHTML(p, true) + '</div>' + g2x1HTML(p) + (inPromo(p) ? ndescHTML() : '') +
       // v0.7: il regalo sta su ogni trago, dove nasce la voglia (solo coi tragos che si mettono senza domande: il regalo non chiede)
@@ -2536,9 +2603,12 @@ function pinta() {
   const z = document.getElementById('z3'), pal = inPalco(), mVec = z.querySelector('.mini'), slVec = mVec ? mVec.scrollLeft : null; z.classList.remove('basso'); z.classList.toggle('aperta', !!S.abierta || pal);   // v0.9.13: col carrello sopra, la scheda aperta resta disegnata sotto
   // v0.7: sul palco si ridisegna SOLO la striscia dei destacados (un ＋, il tick dei 60"): rifare il palco ricomincerebbe il video
   if (pal && z.querySelector('.pal-split') && z.dataset.pk === palKey()) { const ds = z.querySelector('.destrip'); if (ds) { const sl = ds.scrollLeft; ds.innerHTML = destCards(); ds.scrollLeft = sl; } }
-  else { const dv = z.querySelector('.det'), stDet = dv ? dv.scrollTop : 0;   // v0.10.21
+  else { const tel = SCHEDA_TEL && !!S.abierta && !pal && !S.lingue && !S.dj && !S.cuenta && !S.tus && !S.campana && !S.dono;   // v0.10.121 · #127: = z3() disegna la scheda; lì scorre la zona, non la scheda
+    z.classList.toggle('tel', tel);
+    const dv = tel ? z : z.querySelector('.det'), stDet = dv ? dv.scrollTop : 0;   // v0.10.21
     z.innerHTML = z3(); z.dataset.pk = pal ? palKey() : ''; if (pal) palcoGira(); else palcoStop();
-    const dn = z.querySelector('.det');
+    const dn = tel && z.querySelector('.stel') ? z : z.querySelector('.det');
+    if (tel && S.abierta !== ULTIMA_VER) z.scrollTop = 0;   // un prodotto nuovo si apre dalla foto
     if (dn && S.abierta && S.abierta === ULTIMA_VER) {
       dn.scrollTop = stDet;
       if (DOPO_SCELTA) { const pr = [].slice.call(dn.querySelectorAll('.prep')), i = DOPO_SCELTA.i, nx = pr.slice(i + 1).find((x) => x.querySelector('.mreq')) || null;
@@ -3325,6 +3395,10 @@ document.getElementById('app').addEventListener('click', (ev) => {
     if (p && p.c !== S.cat && !(S.cat === CAT2X1 && el.dataset.x === '2' && promo2x1(p))) { const g = gruppi().find((x) => x.cats.indexOf(p.c) >= 0); if (g) { S.fam = g.k; S.cat = p.c; } }
     S.tus = false; S.abierta = k; document.getElementById('z3').scrollTop = 0; }
   else if (a === 'cierra') { S.abierta = null; }
+  /* v0.10.121 · #127 🎨 ②: il PEDIR spento porta in vista la domanda che manca e la fa lampeggiare una volta; non aggiunge, non ridisegna */
+  else if (a === 'faltaQ') { const z = document.getElementById('z3'), pr = [].slice.call(z.querySelectorAll('.prep')).find((x) => x.querySelector('.mreq'));
+    if (pr) { const a1 = z.getBoundingClientRect(), b1 = pr.getBoundingClientRect(); z.scrollTop += (b1.top - a1.top) - Math.max(8, (a1.height - b1.height) / 2 - 40); pr.classList.remove('lampo'); void pr.offsetWidth; pr.classList.add('lampo'); }
+    return; }
   // durante i 4 s dell'annullo e il volo il carrello non si tocca: si invia ciò che si vede
   // ＋ su un piatto: con domande aggiunge la SCELTA fatta nella scheda (e solo se completa); senza domande, la riga nuda
   else if (a === 'mas' && ordinabile(p) && !S.inviando && !S.inviaStato) {
