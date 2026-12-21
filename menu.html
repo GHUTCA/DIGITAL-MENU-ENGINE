@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.122 · 21-dic · #127 D2 (la foto prende ciò che avanza: foto, prezzo, PEDIR e vicini nel primo schermo) + difetto 1 (riga La Lista e PEDIR dentro la card, nome intero nella scheda) · v0.10.121 · 20-dic · #127 la scheda da telefono (una pagina che scorre, PEDIR unico, vicini sotto; leva SCHEDA_TEL sulle mesas 998,999) · v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.123 · 21-dic · banco #127: la foto si riadatta quando cambia l altezza (ResizeObserver, dopo --alto) e card dei vicini −12 px (prima card intera a 412×630 senza socio) · v0.10.122 · 21-dic · #127 D2 (la foto prende ciò che avanza: foto, prezzo, PEDIR e vicini nel primo schermo) + difetto 1 (riga La Lista e PEDIR dentro la card, nome intero nella scheda) · v0.10.121 · 20-dic · #127 la scheda da telefono (una pagina che scorre, PEDIR unico, vicini sotto; leva SCHEDA_TEL sulle mesas 998,999) · v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -217,15 +217,15 @@ button{font-family:inherit}
 .stel .ptel .bdb.off{font-size:14px;cursor:pointer}
 @keyframes lampoQ{0%{box-shadow:0 0 0 0 rgba(255,197,61,.85)}100%{box-shadow:0 0 0 10px rgba(255,197,61,0)}}
 .prep.lampo{animation:lampoQ .6s ease-out 1;border-color:var(--oro)}
-.stel .vic{flex:0 0 auto;padding:8px 0 8px;border-top:1px solid var(--linea2)}
-.stel .vic-t{padding:0 13px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.stel .vic{flex:0 0 auto;padding:4px 0 8px;border-top:1px solid var(--linea2)}
+.stel .vic-t{padding:0 13px 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
 .stel .vic-t b{color:var(--oro);font-weight:800}
 .stel .vic-l{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:13px;padding:0 13px 2px;scrollbar-width:none}
 .stel .vic-l::-webkit-scrollbar{height:0}
-.stel .vic-l .cd{flex:0 0 38%;min-width:0;min-height:0;scroll-snap-align:start;padding:6px 7px;gap:2px}   /* v0.10.122 · D2: card compatte, la striscia entra nel primo schermo */
+.stel .vic-l .cd{flex:0 0 38%;min-width:0;min-height:0;scroll-snap-align:start;padding:5px 7px;gap:1px}   /* v0.10.122 · D2: card compatte, la striscia entra nel primo schermo · v0.10.123: −12 px (il banco: 7,4 px fuori a 412×630) */
 .stel .vic-l .cd .nm{-webkit-line-clamp:2;font-size:14px;line-height:1.2;min-height:0;flex:0 0 auto}
 .stel .vic-l .cd .pz{margin-top:auto;font-size:14px;display:flex;flex-direction:column-reverse}
-.stel .vic-l .cd .addb,.stel .vic-l .cd .qn{min-height:28px;font-size:12.5px;margin-top:2px}
+.stel .vic-l .cd .addb,.stel .vic-l .cd .qn{min-height:28px;font-size:12.5px;margin-top:0}
 .stel .vic-l .cd .opc{font-size:9.5px;line-height:1.15;padding:3px;margin-top:2px}
 .pedir{padding:4px 14px 14px}
 .envG{width:100%;background:var(--ok);color:var(--ok-txt);border:0;border-radius:13px;padding:13px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -731,7 +731,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.122</div>
+<div class="ver" id="ver">menu v0.10.123</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
@@ -1482,13 +1482,17 @@ function pedGrande(p) {
    stanno nel primo schermo. Pavimento 150 px (il difetto 3 era la foto a striscia), tetto min(75vw,420px). Con le domande non cambia:
    la domanda viene prima dei vicini (senza scelta non si ordina). Si misura dopo ogni disegno e a ogni cambio d'altezza. */
 const FOTO_TEL_MIN = 150;
+/* v0.10.123 · banco #127: la 'resize' della window arriva PRIMA che visualViewport scriva --alto, quindi leggeva l'altezza vecchia.
+   Si osserva la zona stessa (ResizeObserver): scatta dopo il layout, con l'altezza nuova; la 'resize' resta come riserva, un frame dopo. */
+let telRO = null;
 function adattaTel(z) {
+  if (!telRO && z && window.ResizeObserver) { telRO = new ResizeObserver(() => { if (z.classList.contains('tel')) adattaTel(z); }); telRO.observe(z); }
   const st = z && z.querySelector('.stel'); if (!st || st.classList.contains('conq')) return;
   const det = st.querySelector('.det'), fo = det && det.querySelector('.fo'), vic = st.querySelector('.vic'); if (!fo || !vic) return;
   const cap = Math.min(window.innerWidth * 0.75, 420), altro = det.offsetHeight + vic.offsetHeight - fo.offsetHeight;
   fo.style.height = Math.round(Math.min(cap, Math.max(FOTO_TEL_MIN, z.clientHeight - altro))) + 'px';
 }
-window.addEventListener('resize', () => { const z = document.getElementById('z3'); if (z && z.classList.contains('tel')) adattaTel(z); });
+window.addEventListener('resize', () => requestAnimationFrame(() => { const z = document.getElementById('z3'); if (z && z.classList.contains('tel')) adattaTel(z); }));
 /* v0.10.121 · #127: nella scheda da telefono il PEDIR è UNO, nella scheda, sempre visibile (sticky in fondo alla zona). Stesso gesto e
    stessa chiave di pedGrande e della card VER (`mas`/`meno`, chiaveSel): cambia il posto, non il pedido. La card VER nella striscia non c'è più. */
 function pedTel(p) {
