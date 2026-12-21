@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<!-- menu v0.10.124 · 21-dic · #127: da socio il prezzo dei vicini su una riga (★ barrato prezzo), la card alta come senza socio · v0.10.123 · 21-dic · banco #127: la foto si riadatta quando cambia l altezza (ResizeObserver, dopo --alto) e card dei vicini −12 px (prima card intera a 412×630 senza socio) · v0.10.122 · 21-dic · #127 D2 (la foto prende ciò che avanza: foto, prezzo, PEDIR e vicini nel primo schermo) + difetto 1 (riga La Lista e PEDIR dentro la card, nome intero nella scheda) · v0.10.121 · 20-dic · #127 la scheda da telefono (una pagina che scorre, PEDIR unico, vicini sotto; leva SCHEDA_TEL sulle mesas 998,999) · v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
+<!-- menu v0.10.125 · 21-dic · #127: col 2x1 acceso (vivo 16:00) le etichette dei vicini sulla riga del prezzo e il tasto 2x1 della scheda più basso · v0.10.124 · 21-dic · #127: da socio il prezzo dei vicini su una riga (★ barrato prezzo), la card alta come senza socio · v0.10.123 · 21-dic · banco #127: la foto si riadatta quando cambia l altezza (ResizeObserver, dopo --alto) e card dei vicini −12 px (prima card intera a 412×630 senza socio) · v0.10.122 · 21-dic · #127 D2 (la foto prende ciò che avanza: foto, prezzo, PEDIR e vicini nel primo schermo) + difetto 1 (riga La Lista e PEDIR dentro la card, nome intero nella scheda) · v0.10.121 · 20-dic · #127 la scheda da telefono (una pagina che scorre, PEDIR unico, vicini sotto; leva SCHEDA_TEL sulle mesas 998,999) · v0.10.120 · 15-dic · #120 banco O-B1 (la tessera ridisegna solo a carta pronta) · v0.10.119 · 15-dic · #120 D-723 ③ (t della tessera esce dalla barra sempre, appena letto) · v0.10.118 (?t= della tessera Wallet riconosce il socio) · menu v0.10.2 (prezzo member) · v0.10.1 (member dal GAS, tampone fino a ven 13) · v0.10.0 · mer 11-nov-2026 · 📖 MENU BKS V32 · ordine di Alberto: «QR nuovo dentro oggi, anche senza pagamento, QR vecchio chiuso». Nasce dalla DEMO 30 (v0.9.35) senza i pezzi da sala di prova. --><meta charset="utf-8">
 <meta name="theme-color" id="tc" content="#0A0806">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Menú</title>
@@ -225,10 +225,15 @@ button{font-family:inherit}
 .stel .vic-l .cd{flex:0 0 38%;min-width:0;min-height:0;scroll-snap-align:start;padding:5px 7px;gap:1px}   /* v0.10.122 · D2: card compatte, la striscia entra nel primo schermo · v0.10.123: −12 px (il banco: 7,4 px fuori a 412×630) */
 .stel .vic-l .cd .nm{-webkit-line-clamp:2;font-size:14px;line-height:1.2;min-height:0;flex:0 0 auto}
 .stel .vic-l .cd .pz{margin-top:auto;font-size:14px;display:flex;flex-direction:column-reverse}
-.stel .vic-l .cd .pz:has(.elista){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* v0.10.124 · #127 (vertice 21-dic 14:30): da socio i vicini nel primo schermo come senza socio. Nei vicini il prezzo La Lista sta su UNA riga: ★, barrato (D-567) e prezzo socio; la riga lunga «−15% · ahorras» resta nella scheda */
+.stel .vic-l .cd .pz:has(.elista),.stel .vic-l .cd .pz:has(.emd),.stel .vic-l .cd .pz:has(.b2x1){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* v0.10.124 · #127 (vertice 21-dic 14:30): da socio i vicini nel primo schermo come senza socio. Nei vicini il prezzo La Lista sta su UNA riga: ★, barrato (D-567) e prezzo socio; la riga lunga «−15% · ahorras» resta nella scheda */
 .stel .vic-l .cd .pz:has(.elista)::before{content:'★ ';color:var(--ok-chiaro)}
 .stel .vic-l .cd .pz:has(.elista) s{font-size:11px;font-weight:600;margin-right:2px}
 .stel .vic-l .cd .pz .elista{display:none}
+.stel .vic-l .cd .pz .emd{display:inline;margin:0 0 0 5px;font-size:10.5px}   /* v0.10.125 · #127 (sul vivo alle 16:00, 2x1 dei cocktail): nei vicini ogni etichetta sta sulla riga del prezzo, la card non cresce */
+.stel .vic-l .cd .pz .b2x1{display:inline-block;margin:0 0 0 5px;font-size:0;vertical-align:baseline;max-width:none;overflow:visible}
+.stel .vic-l .cd .pz .b2x1::after{content:'🎁 2x1';font-size:11px}
+.stel .det .b2x1G{margin:3px 0 0;padding:3px 10px;font-size:12px;line-height:1.2}   /* nella scheda il tasto 2x1 resta, più basso (era 32 px + 8 di margine) */
+.stel .det .bd:has(.b2x1G){padding-bottom:3px}
 .stel > .ndesc{background:none;padding:4px 13px 12px}
 .stel .vic-l .cd .addb,.stel .vic-l .cd .qn{min-height:28px;font-size:12.5px;margin-top:0}
 .stel .vic-l .cd .opc{font-size:9.5px;line-height:1.15;padding:3px;margin-top:2px}
@@ -736,7 +741,7 @@ button{font-family:inherit}
   <div class="z3" id="z3"><div class="msg">Cargando la carta…</div></div>
   <div class="z2" id="z2" hidden></div>
 </div>
-<div class="ver" id="ver">menu v0.10.124</div>
+<div class="ver" id="ver">menu v0.10.125</div>
 <script>
 'use strict';
 /* ═══ la sorgente: SOLO il bordo. Il token è quello pubblico di lettura che il menù vivo usa già (sola lettura). ═══ */
