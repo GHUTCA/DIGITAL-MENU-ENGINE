@@ -1519,8 +1519,11 @@ function adattaTel(z) {
   /* v0.10.128 · banco #127 24-dic 17:53 (rosso): la nota «no se suman» spostata qui sopra sotto i vicini non era nel conto, la foto
      riempiva anche i suoi ~45 px e la scheda scorreva (già sulla .127 senza domande: SPR-001, SOU-004…). Ora è dentro «altro». */
   const nds = st.querySelector(':scope > .ndesc');
-  const cap = Math.min(window.innerWidth * 0.75, 420), altro = det.offsetHeight + vic.offsetHeight + (nds ? nds.offsetHeight : 0) - fo.offsetHeight;
-  fo.style.height = Math.round(Math.min(cap, Math.max(min, z.clientHeight - altro))) + 'px';
+  /* v0.10.129 · banco #127 24-dic 19:46 (rosso di 1 px): offsetHeight arrotonda all'intero (la griglia dei vicini è 229,19 px, il .det 453,38)
+     e Math.round arrotondava la foto per eccesso: i figli sommavano 0,56 px più della zona = 1 px di scroll. Altezze vere e foto per difetto. */
+  const h = (e) => e.getBoundingClientRect().height;
+  const cap = Math.min(window.innerWidth * 0.75, 420), altro = h(det) + h(vic) + (nds ? h(nds) : 0) - h(fo);
+  fo.style.height = Math.floor(Math.min(cap, Math.max(min, z.clientHeight - altro))) + 'px';
 }
 window.addEventListener('resize', () => requestAnimationFrame(() => { const z = document.getElementById('z3'); if (z && z.classList.contains('tel')) adattaTel(z); }));
 /* v0.10.121 · #127: nella scheda da telefono il PEDIR è UNO, nella scheda, sempre visibile (sticky in fondo alla zona). Stesso gesto e
