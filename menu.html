@@ -1511,7 +1511,10 @@ function adattaTel(z) {
      Su uno schermo corto le domande non ci stanno comunque: la foto scende al pavimento e lo scroll si accorcia, non si allunga. */
   const det = st.querySelector('.det'), fo = det && det.querySelector('.fo'), vic = st.querySelector('.vic'); if (!fo || !vic) return;
   const min = st.classList.contains('conq') ? FOTO_TEL_MIN_Q : FOTO_TEL_MIN;
-  const cap = Math.min(window.innerWidth * 0.75, 420), altro = det.offsetHeight + vic.offsetHeight - fo.offsetHeight;
+  /* v0.10.128 · banco #127 24-dic 17:53 (rosso): la nota «no se suman» spostata qui sopra sotto i vicini non era nel conto, la foto
+     riempiva anche i suoi ~45 px e la scheda scorreva (già sulla .127 senza domande: SPR-001, SOU-004…). Ora è dentro «altro». */
+  const nds = st.querySelector(':scope > .ndesc');
+  const cap = Math.min(window.innerWidth * 0.75, 420), altro = det.offsetHeight + vic.offsetHeight + (nds ? nds.offsetHeight : 0) - fo.offsetHeight;
   fo.style.height = Math.round(Math.min(cap, Math.max(min, z.clientHeight - altro))) + 'px';
 }
 window.addEventListener('resize', () => requestAnimationFrame(() => { const z = document.getElementById('z3'); if (z && z.classList.contains('tel')) adattaTel(z); }));
